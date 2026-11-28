@@ -5,7 +5,7 @@ var child = require("child_process");
 var test = require("node:test");
 var assert = require("node:assert/strict");
 var serverLib = require("../server.js");
-var records = require("../lib/records.js");
+var ratingsLib = require("../lib/ratings.js");
 var limits = require("../lib/limits.js");
 var migrate = require("../scripts/migrate.js");
 var access = require("../scripts/check-access.js");
@@ -138,56 +138,15 @@ test("a blocked drug does not call the model, and dotfiles stay unread", async f
   }
 });
 
-test("confirmed text can be stored, and a file body is rejected", async function () {
-  var store = records.createMemoryStore();
-  var server = serverLib.createServer({ store: store, rateLimit: 20 });
+test("prescriptions and orders are no longer sent to the server", async function () {
+  var server = serverLib.createServer({ ratings: ratingsLib.createMemoryRatings() });
   var port = await listen(server);
   try {
-    var saved = await request(port, "POST", "/records", JSON.stringify({
+    var old = await request(port, "POST", "/records", JSON.stringify({
       kind: "prescription",
-      record: {
-        id: "rx-1",
-        patientName: "Demo patient",
-        sourceFileName: "rx.jpg",
-        savedAt: "2026-11-22",
-        medications: [{ name: "Atorvastatin", strength: "20 mg", frequency: "once daily", quantity: "30 tablets", supplyDays: 60 }]
-      }
+      record: { id: "rx-1", medications: [{ name: "Atorvastatin", strength: "20 mg", supplyDays: 60 }] }
     }));
-    assert.equal(saved.status, 200);
-    assert.equal(saved.body.stored, true);
-    assert.equal(store.saved.prescription[0].medications[0].name, "Atorvastatin");
-    assert.equal(store.saved.prescription[0].sourceFileName, "rx.jpg");
-
-    var file = await request(port, "POST", "/records", JSON.stringify({
-      kind: "prescription",
-      record: {
-        id: "rx-2",
-        dataBase64: "abc",
-        medications: [{ name: "Atorvastatin", supplyDays: 60 }]
-      }
-    }));
-    assert.equal(file.status, 400);
-    assert.equal(file.body.reason, "files_not_stored");
-    assert.equal(store.saved.prescription.length, 1);
-
-    var unset = serverLib.createServer({ store: records.createUnsetStore() });
-    var unsetPort = await listen(unset);
-    try {
-      var skipped = await request(unsetPort, "POST", "/records", JSON.stringify({
-        kind: "order",
-        record: {
-          id: "order-1",
-          name: "Atorvastatin",
-          supplyDays: 60,
-          leadDays: 20,
-          status: "placed"
-        }
-      }));
-      assert.equal(skipped.body.stored, false);
-      assert.equal(skipped.body.reason, "database_unset");
-    } finally {
-      await close(unset);
-    }
+    assert.equal(old.status, 405, "the old /records route is gone");
   } finally {
     await close(server);
   }
@@ -195,7 +154,7 @@ test("confirmed text can be stored, and a file body is rejected", async function
 
 test("the service role is sent only to the database and the public SQL grants nothing", async function () {
   var seen = [];
-  var store = records.createSupabaseStore({
+  var store = ratingsLib.createSupabaseRatings({
     url: "https://example.supabase.co",
     serviceRoleKey: "service-role-test",
     fetch: function (url, options) {
@@ -203,12 +162,13 @@ test("the service role is sent only to the database and the public SQL grants no
       return Promise.resolve({ ok: false, status: 401 });
     }
   });
-  var result = await store.save("rating", { orderId: "order-1", stars: 5, comment: "ok", ratedAt: "2026-11-22" });
+  var result = await store.save({ id: "order-abc123", sellerId: "pharmeasy", stars: 5 });
   assert.equal(result.stored, false);
   assert.equal(result.reason, "database_error");
   assert.equal(JSON.stringify(result).indexOf("service-role-test"), -1);
-  assert.equal(seen[0].url, "https://example.supabase.co/rest/v1/ratings");
+  assert.equal(seen[0].url, "https://example.supabase.co/rest/v1/seller_ratings");
   assert.equal(seen[0].authorization, "Bearer service-role-test");
+  assert.deepEqual(JSON.parse(seen[0].body), { id: "order-abc123", seller_id: "pharmeasy", stars: 5 });
 
   var sql = fs.readFileSync(path.join(__dirname, "../migrations/001_clinic.sql"), "utf8");
   assert.match(sql, /enable row level security/i);
@@ -216,7 +176,15 @@ test("the service role is sent only to the database and the public SQL grants no
   assert.match(sql, /revoke all on table ratings from anon, authenticated/i);
   assert.equal(sql.indexOf("create policy"), -1);
   assert.equal(sql.toLowerCase().indexOf("bytea"), -1);
-  assert.deepEqual(migrate.pendingFiles(["001_clinic.sql", "002_next.sql"], ["001_clinic.sql"]), ["002_next.sql"]);
+
+  var ratingsSql = fs.readFileSync(path.join(__dirname, "../migrations/002_seller_ratings.sql"), "utf8");
+  assert.match(ratingsSql, /alter table seller_ratings enable row level security/i);
+  assert.match(ratingsSql, /revoke all on table seller_ratings from anon, authenticated/i);
+  assert.match(ratingsSql, /revoke all on table seller_rating_summary from anon, authenticated/i);
+  assert.equal(ratingsSql.indexOf("create policy"), -1);
+  var columns = ratingsSql.match(/create table if not exists seller_ratings \(([\s\S]*?)\n\);/)[1];
+  assert.doesNotMatch(columns, /medic|drug|strength|dose|name|comment|patient|order_/i, "a rating row holds no medicine or person");
+  assert.deepEqual(migrate.pendingFiles(["001_clinic.sql", "002_seller_ratings.sql"], ["001_clinic.sql"]), ["002_seller_ratings.sql"]);
 });
 
 test("migrations do nothing without a database and refuse production", function () {

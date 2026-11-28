@@ -40,14 +40,11 @@ async function main() {
     console.error("Need SUPABASE_URL and SUPABASE_ANON_KEY for the development project.");
     return 2;
   }
-  var table = base + "/rest/v1/prescriptions?id=eq." + encodeURIComponent(ROW);
-  var collection = base + "/rest/v1/prescriptions";
-  var inserted = await request(collection, anon, "POST", {
-    id: ROW,
-    patient_name: "security probe",
-    source_file_name: "",
-    saved_at: ""
-  });
+  // The app writes only seller_ratings, so that is the table checked.
+  var table = base + "/rest/v1/seller_ratings?id=eq." + encodeURIComponent(ROW);
+  var collection = base + "/rest/v1/seller_ratings";
+  var probe = { id: ROW, seller_id: "pharmeasy", stars: 1 };
+  var inserted = await request(collection, anon, "POST", probe);
   if (!rejected(inserted) && inserted.status < 300) {
     console.error("Anon insert was accepted. Status " + inserted.status + ".");
     if (service) await request(table, service, "DELETE");
@@ -59,12 +56,7 @@ async function main() {
     console.log("No service-role key, so the delete check was not run against a real row.");
     return 0;
   }
-  var seeded = await request(collection, service, "POST", {
-    id: ROW,
-    patient_name: "security probe",
-    source_file_name: "",
-    saved_at: ""
-  });
+  var seeded = await request(collection, service, "POST", probe);
   if (seeded.status >= 300) {
     console.error("Service role could not insert the probe row. Status " + seeded.status + ".");
     return 1;

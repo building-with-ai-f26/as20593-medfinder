@@ -10,6 +10,7 @@
   var ranking = window.MedFinderRanking;
   var match = window.MedFinder;
   var lookup = window.MedFinderLookup;
+  var pharmacies = window.MedFinderPharmacies;
   // config.js picks the server: this one, or the Render service when the page is on GitHub Pages.
   var api = window.medfinderApi || function (path) { return path; };
   var remoteServer = !!window.MEDFINDER_API_BASE;
@@ -37,6 +38,8 @@
   var today = todayIso();
   var online = null;
   var session = freshSession();
+  // Ratings from all MedFinder shoppers, read from the server. Empty when no database is set up.
+  var shopperRatings = { configured: false, sellers: {} };
 
   // ---------- small helpers ----------
 
@@ -119,16 +122,56 @@
     }
   }
 
-  // Copies a confirmed text record to the server database when one is set up. Files are never sent.
-  function mirror(kind, record) {
-    if (!record || online !== true) return;
-    var copy = JSON.parse(JSON.stringify(record));
-    delete copy.dataBase64;
-    delete copy.file;
-    fetch(api("/records"), {
+  // ---------- shared shopper ratings ----------
+  // Prescriptions and orders stay in this browser. Only a rating leaves it: the seller, the stars,
+  // and the order's random id. The server stores nothing about the medicine.
+
+  // The seller is named from the listing's page address, so each pharmacy has one id.
+  function sellerFor(row) {
+    var known = pharmacies && pharmacies.fromUrl(row && row.pageUrl);
+    if (known) return { id: "live-" + known.id, name: known.name, shared: known.id };
+    var name = (row && row.supplier) || "Supplier";
+    return { id: "live-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name: name, shared: "" };
+  }
+
+  function sharedSellerId(order) {
+    var id = String((order && order.sellerId) || "").replace(/^live-/, "");
+    return pharmacies && pharmacies.byId(id) ? id : "";
+  }
+
+  function loadShopperRatings() {
+    if (online !== true) return Promise.resolve(shopperRatings);
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+    return fetch(api("/ratings"), controller ? { signal: controller.signal } : {}).then(function (response) {
+      return response.ok ? response.json() : null;
+    }).then(function (data) {
+      if (data && data.ok) shopperRatings = { configured: !!data.configured, sellers: data.sellers || {} };
+    }).catch(function () {}).then(function () {
+      if (timer) clearTimeout(timer);
+      return shopperRatings;
+    });
+  }
+
+  // "4.2★ from 9 shoppers", or "no shopper ratings yet". Blank when no database is set up.
+  function shopperRatingText(sharedId) {
+    if (!shopperRatings.configured || !sharedId) return "";
+    var summary = shopperRatings.sellers[sharedId];
+    if (!summary) return "no shopper ratings yet";
+    return summary.average.toFixed(1) + "★ from " + summary.count + " shopper" + (summary.count === 1 ? "" : "s");
+  }
+
+  function shareRating(order, stars) {
+    var seller = sharedSellerId(order);
+    if (!seller || online !== true) return;
+    fetch(api("/ratings"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: kind, record: copy })
+      body: JSON.stringify({ ratingId: order.id, sellerId: seller, stars: stars })
+    }).then(function () {
+      return loadShopperRatings();
+    }).then(function () {
+      renderPanel();
     }).catch(function () {});
   }
 
@@ -543,7 +586,7 @@
       var rate = result.live && result.live.usdInr && result.live.usdInr.rate;
       title.textContent = "✓ Verified in India · " + rows.length + " listing" + (rows.length === 1 ? "" : "s");
       if (best) {
-        lines.push((best.cost.shippingIncluded ? "From " : "Drug cost from ") + formatAmount(best.cost.landed, best.currency) + " for 90 days (" + best.supplier + ").");
+        lines.push((best.cost.shippingIncluded ? "From " : "Drug cost from ") + formatAmount(best.cost.landed, best.currency) + " for 90 days (" + sellerFor(best).name + ").");
       } else {
         lines.push("These listings match on every rule. The search couldn't see their prices, so the current price is on each seller's page.");
       }
@@ -561,17 +604,23 @@
       sellerList = el("ul", "seller-list");
       rows.forEach(function (row) {
         var item = el("li");
-        var link = el("a", "", (row.supplier || "Seller") + (row.brand ? " · " + row.brand : ""));
+        var seller = sellerFor(row);
+        var link = el("a", "", seller.name + (row.brand ? " · " + row.brand : ""));
         link.href = row.pageUrl;
         link.target = "_blank";
         link.rel = "noopener";
         item.appendChild(link);
-        item.appendChild(el("span", "hint", " · " + (row.cost ? formatAmount(row.cost.landed, row.currency) + " for 90 days" : "price on seller's page")));
+        var rated = shopperRatingText(seller.shared);
+        item.appendChild(el("span", "hint", " · " + (row.cost ? formatAmount(row.cost.landed, row.currency) + " for 90 days" : "price on seller's page") +
+          (rated ? " · " + rated : "")));
         sellerList.appendChild(item);
       });
+      if (shopperRatings.configured) {
+        sellerList.appendChild(el("li", "hint rating-note", "Star ratings come from MedFinder shoppers after an order arrives. They are not verified."));
+      }
       details.push(escapeHtml(result.filtered.message));
       rows.forEach(function (row) {
-        details.push("<strong>" + escapeHtml(row.supplier || "Supplier") + "</strong>" + (row.brand ? " · " + escapeHtml(row.brand) : "") + "<br>" +
+        details.push("<strong>" + escapeHtml(sellerFor(row).name) + "</strong>" + (row.brand ? " · " + escapeHtml(row.brand) : "") + "<br>" +
           escapeHtml(row.ingredient + (row.salt ? " " + row.salt : "") + ", " + match.formatStrength(row.strength) + " " + row.form + ", " + row.release) + "<br>" +
           (row.cost
             ? "Pack of " + row.cost.packCount + " at " + escapeHtml(formatAmount(row.packPrice, row.currency)) + " · " + row.cost.packs + " packs for 90 days" +
@@ -642,7 +691,9 @@
     track("clicked_find_equivalent");
     setBusy(true);
     var done = typing("Checking RxNorm and supplier pages…");
-    lookup.search(request).then(function (result) {
+    // Shopper ratings load alongside the search. If they fail, the result shows without them.
+    Promise.all([lookup.search(request), loadShopperRatings()]).then(function (both) {
+      var result = both[0];
       done();
       setBusy(false);
       track("showed_result", { status: result.kind });
@@ -726,15 +777,18 @@
     if (!result || result.kind !== "suppliers") return [];
     var mine = rankedSellers();
     return orderedListings(result).map(function (row) {
-      var name = row.supplier || "Supplier";
-      var id = "live-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      // If you have rated this seller before, your own average is shown next to it.
-      var past = mine.filter(function (seller) { return seller.id === id && seller.ratingCount > 0; })[0];
+      var seller = sellerFor(row);
+      var id = seller.id;
+      var name = seller.name;
+      // Other shoppers' average, and your own if you have rated this seller before.
+      var past = mine.filter(function (item) { return item.id === id && item.ratingCount > 0; })[0];
+      var shoppers = shopperRatingText(seller.shared);
       return {
         id: id,
         name: name,
         pageUrl: row.pageUrl,
         label: name + (row.brand ? " · " + row.brand : "") + " · " + (row.cost ? formatAmount(row.cost.landed, row.currency) + " for 90 days" : "price on seller's page") +
+          (shoppers ? " · " + shoppers : "") +
           (past ? " · you rated " + past.rawAverage.toFixed(1) + "★" : "")
       };
     });
@@ -840,8 +894,6 @@
     }
     state = order.state;
     persist();
-    mirror("prescription", saved.prescription);
-    mirror("order", order.order);
     track("saved_prescription", { count: 1 });
     track("placed_order", { seller_id: order.order.sellerId, assigned: !session.save.sellerId });
     renderPanel();
@@ -961,12 +1013,14 @@
           if (!result.ok) return;
           state = result.state;
           persist();
-          mirror("order", result.order);
           renderPanel();
         });
         actions.appendChild(fulfil);
       } else if (!order.rating) {
-        actions.appendChild(el("span", "hint", "Rate " + order.sellerName + ":"));
+        // Before rating, say plainly what other shoppers will see.
+        var shares = shopperRatings.configured && !!sharedSellerId(order);
+        actions.appendChild(el("span", "hint", "Rate " + order.sellerName +
+          (shares ? ". Other shoppers see only the seller and the stars, never your medicine:" : ":")));
         [1, 2, 3, 4, 5].forEach(function (stars) {
           var star = el("button", "small star", stars + "★");
           star.type = "button";
@@ -976,14 +1030,16 @@
             if (!rated.ok) return;
             state = rated.state;
             persist();
-            mirror("rating", rated.order);
+            if (shares) shareRating(rated.order, stars);
             track("rated_seller", { stars: stars });
             renderPanel();
           });
           actions.appendChild(star);
         });
       } else {
-        actions.appendChild(el("span", "hint", "Fulfilled · your rating " + order.rating.stars + "★"));
+        var sharedText = shopperRatingText(sharedSellerId(order));
+        actions.appendChild(el("span", "hint", "Fulfilled · your rating " + order.rating.stars + "★" +
+          (sharedText ? " · all shoppers: " + sharedText : "")));
       }
       item.appendChild(actions);
       meds.appendChild(item);
@@ -1120,6 +1176,8 @@
       ]);
     }
     ensureServer().then(function (up) {
+      // My meds needs to know whether ratings are shared before it offers the stars.
+      if (up) loadShopperRatings().then(function () { renderPanel(); });
       var params = new URLSearchParams(location.search);
       if (params.get("checks") === "1") {
         document.getElementById("open-about").click();

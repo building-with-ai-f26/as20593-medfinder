@@ -7,7 +7,7 @@ var path = require("path");
 var extractorLib = require("./lib/extractor.js");
 var chatLib = require("./lib/chat.js");
 var limits = require("./lib/limits.js");
-var records = require("./lib/records.js");
+var ratingsLib = require("./lib/ratings.js");
 
 var PORT = Number(process.env.PORT) || 8787;
 var ROOT = __dirname;
@@ -440,7 +440,7 @@ function safeFile(urlPath) {
 // The published page on GitHub Pages calls this server from another origin.
 // Only the origins listed here may read its answers in a browser.
 var DEFAULT_ORIGINS = ["https://building-with-ai-f26.github.io"];
-var API_PATHS = ["/chat", "/extract", "/listings", "/records", "/health"];
+var API_PATHS = ["/chat", "/extract", "/listings", "/ratings", "/health"];
 
 function allowedOrigins(env) {
   var listed = String((env || process.env).ALLOWED_ORIGINS || "").split(",").map(function (item) {
@@ -475,7 +475,21 @@ function createServer(options) {
     opts.rateWindowMs == null ? 600000 : opts.rateWindowMs
   );
   var keyFor = opts.clientKey || limits.clientKey;
-  var store = opts.store || records.storeFromEnv(process.env, typeof fetch === "function" ? fetch : null);
+  var ratings = opts.ratings || ratingsLib.ratingsFromEnv(process.env, typeof fetch === "function" ? fetch : null);
+  // A shopper rates one order at a time, so ratings have their own small per-visitor limit.
+  var allowRating = limits.createLimiter(
+    opts.ratingRateLimit == null ? 10 : opts.ratingRateLimit,
+    opts.rateWindowMs == null ? 600000 : opts.rateWindowMs
+  );
+  // Every page view reads the summary, so it is kept for a minute instead of asking the database each time.
+  var summaryCache = { at: 0, value: null };
+  function ratingSummary() {
+    if (summaryCache.value && Date.now() - summaryCache.at < 60000) return Promise.resolve(summaryCache.value);
+    return ratings.summary().then(function (value) {
+      if (value && value.ok) summaryCache = { at: Date.now(), value: value };
+      return value;
+    });
+  }
   function tooMany(request, response, limiter) {
     if ((limiter || allow)(keyFor(request))) return false;
     sendJson(response, 429, {
@@ -578,20 +592,32 @@ function createServer(options) {
     return;
   }
 
-  if (request.method === "POST" && url.pathname === "/records") {
-    if (tooMany(request, response)) return;
+  // Shared seller ratings: how many MedFinder shoppers rated each seller, and the average.
+  if (request.method === "GET" && url.pathname === "/ratings") {
+    ratingSummary().then(function (value) {
+      sendJson(response, 200, {
+        ok: !!(value && value.ok),
+        configured: !!(value && value.configured),
+        sellers: (value && value.sellers) || {}
+      });
+    }).catch(function () {
+      sendJson(response, 200, { ok: false, configured: ratings.configured, sellers: {} });
+    });
+    return;
+  }
+
+  // A rating is only the seller, the stars, and the order's random id. No medicine is accepted.
+  if (request.method === "POST" && url.pathname === "/ratings") {
+    if (tooMany(request, response, allowRating)) return;
     readBody(request).then(function (body) {
-      var normalized = records.normalizeRecord(body && body.kind, body && body.record);
+      var normalized = ratingsLib.normalizeRating(body);
       if (!normalized.ok) {
         sendJson(response, 400, { ok: false, reason: normalized.reason, stored: false });
         return null;
       }
-      return store.save(body.kind, normalized.record).then(function (result) {
-        sendJson(response, 200, {
-          ok: !!result.ok,
-          reason: result.reason || "",
-          stored: !!result.stored
-        });
+      return ratings.save(normalized.rating).then(function (result) {
+        if (result && result.stored) summaryCache = { at: 0, value: null };
+        sendJson(response, 200, { ok: !!result.ok, reason: result.reason || "", stored: !!result.stored });
       });
     }).catch(function () {
       sendJson(response, 400, { ok: false, reason: "bad_request", stored: false });

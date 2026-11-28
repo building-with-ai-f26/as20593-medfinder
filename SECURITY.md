@@ -64,6 +64,16 @@ Checked on November 22, 2026, from this branch, before any Render or Supabase ac
 - Checked on November 28 in headless Chrome with the real PostHog library and a normal browser user agent (PostHog drops events from "HeadlessChrome"). A fake chat, search, save, example tap, and upload of the fake `rx1_simple.png` produced 25 events. None contained the medicine, dose, file name, price, or pharmacy link, and no replay was uploaded. Event uploads were blocked during the check, so it added nothing to the PostHog project.
 - Testing uses fake, AI-generated prescriptions only. No real prescription has been entered.
 
+## Shared seller ratings (added November 28, 2026)
+
+- `POST /records` is removed. The page no longer sends prescriptions or orders to the server. They stay in the browser.
+- The only server table the app writes is `seller_ratings` (`migrations/002_seller_ratings.sql`). It has four columns: the order's random id, a seller id, 1 to 5 stars, and the day. It has no medicine, dose, name, comment, or file. `tests/shipping.test.js` fails if a column with a medicine or person word is added.
+- `POST /ratings` keeps only `ratingId`, `sellerId`, and `stars`, and drops anything else in the body. The seller must be PharmEasy, Netmeds, Apollo Pharmacy, or Tata 1mg, which the page names from the listing's address. The id must look like an order id. A second rating for the same id is ignored. One visitor can send 10 ratings in 10 minutes.
+- `GET /ratings` returns only each seller's count and average, from the `seller_rating_summary` view. The server caches it for one minute.
+- Row security is on, and `anon` and `authenticated` have no grants on the table or the view. The service-role key stays on the server. `scripts/check-access.js` now probes `seller_ratings`.
+- Before a shopper rates, My meds says that other shoppers see only the seller and the stars. With no database, the stars stay in the browser and nothing is sent.
+- Open: there is no sign-in, so one person can make new order ids and rate many times. The rate limit and the one-rating-per-id rule slow that down but don't stop it. The page says ratings are not verified.
+
 ## Still open
 
 - The public-key insert and delete has not been tried on a real database. Do that after the development project exists, and only against development.
