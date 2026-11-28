@@ -30,6 +30,7 @@
 - **Database:** `migrations/001_clinic.sql` is the schema. `node scripts/migrate.js` applies new files to `DATABASE_URL` and records them in `schema_migrations`. With no URL, it does nothing. With `MEDFINDER_DATABASE=production`, it refuses to change the database. The agent uses a development URL only. The browser keeps prescriptions and orders when the database is unset.
 - **Rollback:** In the Render dashboard, open the service, then Deploys, and roll back to the previous successful deploy. Or revert the bad commit on `main` and push that revert. Do not force-push `main`. Do not roll back by deleting rows.
 - **After a deploy:** Open the production URL, confirm the prototype loads, and confirm PostHog still records a pageview. The public `phc_` key is meant to be in the page. Keep session replay disabled on both intake copies and the public Product Page. Use only synthetic prescription data for tests.
+- **Analytics events:** PostHog events must never include the medicine, dose, RxCUI, chat text, or file name. Add event fields only through `EVENT_FIELDS` in `prototype/chat-ui.js`, and keep `mask_all_text` and `mask_all_element_attributes` on, because chat buttons and seller links contain the medicine.
 
 ## 5. Ask me first
 Stop and ask Anirudh before any of these:

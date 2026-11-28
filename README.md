@@ -17,7 +17,7 @@ A typed drug is identified with RxNorm. `prototype/match.js` then accepts or rej
 
 Saved prescriptions, orders, and seller ratings are local records in the browser, with the decisions in plain JavaScript files the tests can run without a network call.
 
-GitHub Pages deploys from the `docs/` folder on `main`. The prototype files are copied to `docs/prototype/`. PostHog records pageviews and clicks. GitHub Pages cannot run the server, so `prototype/config.js` sends the published page's chat, prescription, supplier, and record requests to the Render service at `https://as20593-medfinder.onrender.com`. A page served by `node server.js`, locally or on Render, calls its own server. If the server cannot be reached, the page says so, offers **Try again**, and shows no prices.
+GitHub Pages deploys from the `docs/` folder on `main`. The prototype files are copied to `docs/prototype/`. PostHog records pageviews and clicks, without the clicked text or link. Session replay is off, and events never include the medicine, dose, chat text, or file name. GitHub Pages cannot run the server, so `prototype/config.js` sends the published page's chat, prescription, supplier, and record requests to the Render service at `https://as20593-medfinder.onrender.com`. A page served by `node server.js`, locally or on Render, calls its own server. If the server cannot be reached, the page says so, offers **Try again**, and shows no prices.
 
 ## Public server (Render)
 

@@ -66,10 +66,19 @@
     return node;
   }
 
+  // Analytics events carry only these fields. A medicine name, dose, RxCUI, chat text, or file
+  // name is never sent, so any other field is dropped here even if a call passes one.
+  var EVENT_FIELDS = ["status", "intent", "reply_source", "type", "count", "seller_id", "assigned", "stars"];
+
   function track(eventName, properties) {
-    if (window.posthog && typeof window.posthog.capture === "function") {
-      window.posthog.capture(eventName, properties || {});
-    }
+    if (!window.posthog || typeof window.posthog.capture !== "function") return;
+    var safe = {};
+    EVENT_FIELDS.forEach(function (field) {
+      var value = properties && properties[field];
+      if (typeof value === "number" || typeof value === "boolean") safe[field] = value;
+      else if (typeof value === "string") safe[field] = value.slice(0, 40);
+    });
+    window.posthog.capture(eventName, safe);
   }
 
   function todayIso() {
@@ -226,7 +235,7 @@
         label: example.label,
         onClick: function () {
           me(example.label);
-          track("clicked_example", { drug_name: example.name, strength: example.strength });
+          track("clicked_example");
           session = freshSession();
           session.draft = chat.normalizeDraft(example);
           showSummary();
@@ -626,13 +635,13 @@
   function runSearch() {
     session.mode = "searching";
     var request = chat.searchInput(session.draft);
-    track("clicked_find_equivalent", { drug_name: request.name, strength: request.strength });
+    track("clicked_find_equivalent");
     setBusy(true);
     var done = typing("Checking RxNorm and supplier pages…");
     lookup.search(request).then(function (result) {
       done();
       setBusy(false);
-      track("showed_result", { status: result.kind, rxcui: result.identity && result.identity.rxcui ? result.identity.rxcui : "" });
+      track("showed_result", { status: result.kind });
       session.history.push({ role: "assistant", content: "Search finished for " + medLabel(request) + "." });
       session.lastResult = result;
       card(resultCard(result));

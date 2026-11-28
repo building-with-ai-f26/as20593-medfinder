@@ -56,6 +56,14 @@ Checked on November 22, 2026, from this branch, before any Render or Supabase ac
 - A public page ignores `?api=`, so a shared link cannot redirect a prescription upload to another server. Only a page on this computer accepts it, and only for an address on this computer.
 - Open: the per-visitor limit keys on the first `X-Forwarded-For` address. Behind Render's proxy, a client that sends its own header may be able to change that key. Set the OpenRouter monthly cap before sharing the public link widely.
 
+## Analytics without prescription details (added November 28, 2026)
+
+- Session replay is disabled on both app copies and the product page (pull request #7, merged unchanged). Replay masked typed input but not the chat bubbles, which show the medicine and dose.
+- PostHog click tracking stays on with `mask_all_text` and `mask_all_element_attributes`, so a click is counted without the button's text or the link it points to. Before this, tapping the "Lipitor 20 mg" example sent that text.
+- The app's own events pass through `track()` in `prototype/chat-ui.js`, which keeps only `status`, `intent`, `reply_source`, `type`, `count`, `seller_id`, `assigned`, and `stars`. The medicine name, dose, RxCUI, chat text, and file name are never sent. `tests/analytics-privacy.test.js` fails if replay is turned back on or an event adds another field.
+- Checked on November 28 in headless Chrome with the real PostHog library and a normal browser user agent (PostHog drops events from "HeadlessChrome"). A fake chat, search, save, example tap, and upload of the fake `rx1_simple.png` produced 25 events. None contained the medicine, dose, file name, price, or pharmacy link, and no replay was uploaded. Event uploads were blocked during the check, so it added nothing to the PostHog project.
+- Testing uses fake, AI-generated prescriptions only. No real prescription has been entered.
+
 ## Still open
 
 - The public-key insert and delete has not been tried on a real database. Do that after the development project exists, and only against development.
