@@ -176,6 +176,104 @@ test("a listing price is read from the page's own product data, with its pack si
   assert.equal(serverLib.readPagePrice("<script type=\"application/ld+json\">{not json</script>", ""), null);
 });
 
+// Shaped like PharmEasy pages read on November 28, 2026: the product is written twice. The "Drug"
+// entry always says InStock and the "Product" entry has the real status.
+function pharmeasyPage(name, price, availability) {
+  return "<html><head><title>" + name + " | PharmEasy</title>" +
+    "<script type=\"application/ld+json\">" + JSON.stringify({ "@type": "Drug", "name": name, "offers": { "price": price, "priceCurrency": "INR", "availability": "https://schema.org/InStock" } }) + "</script>" +
+    "<script type=\"application/ld+json\">" + JSON.stringify({ "@type": "Product", "name": name, "offers": { "price": price, "priceCurrency": "INR", "availability": "https://schema.org/" + availability } }) + "</script>" +
+    "</head></html>";
+}
+
+test("a listing its page marks out of stock is caught, and a ₹1 placeholder is not a price", function () {
+  var serverLib = require("../server.js");
+  // Atorstat 20: out of stock, no sale price, and ₹1 in the product data. It was shown as ₹9.00 for 90 days.
+  var atorstat = pharmeasyPage("Atorstat 20Mg Strip Of 10 Tablets", "1", "OutOfStock");
+  assert.equal(serverLib.pageSaysOutOfStock(atorstat), true);
+  assert.equal(serverLib.readPagePrice(atorstat, "https://pharmeasy.in/online-medicine-order/atorstat-20mg-tab-101978"), null, "₹1 is a placeholder");
+
+  var ator = pharmeasyPage("Ator 20Mg Strip Of 10 Tablets", "75.60", "OutOfStock");
+  assert.equal(serverLib.pageSaysOutOfStock(ator), true, "the Product entry's status wins over the Drug entry's InStock");
+
+  var inStock = pharmeasyPage("Thyronorm 50mcg Tablet", "100.98", "InStock");
+  assert.equal(serverLib.pageSaysOutOfStock(inStock), false);
+
+  var netmeds = "<script type=\"application/ld+json\">" + JSON.stringify([{ "@type": "Drug", "name": "Atorva 20mg Tablet 10'S", "offers": { "price": "222.51", "priceCurrency": "INR", "availability": "https://schema.org/OutOfStock" } }]) + "</script>";
+  assert.equal(serverLib.pageSaysOutOfStock(netmeds), true);
+
+  var substitute = "<script type=\"application/ld+json\">" + JSON.stringify({ "@graph": [
+    { "@type": "Drug", "name": "Atorva 20 Tablet", "offers": { "price": "151.91", "priceCurrency": "INR", "availability": "https://schema.org/InStock" } },
+    { "@type": "Drug", "name": "Biovas 20mg Strip Of 10 Tablets", "offers": { "price": "89.82", "priceCurrency": "INR", "availability": "https://schema.org/OutOfStock" } }
+  ] }) + "</script>";
+  assert.equal(serverLib.pageSaysOutOfStock(substitute), false, "another product on the page being out of stock does not count");
+  assert.equal(serverLib.pageSaysOutOfStock("<html>no product data</html>"), false);
+});
+
+test("the pack size is read from a page address written with hyphens", function () {
+  var serverLib = require("../server.js");
+  var thyronorm = pharmeasyPage("Thyronorm 50mcg Tablet", "100.98", "InStock");
+  assert.deepEqual(serverLib.readPagePrice(thyronorm, "https://pharmeasy.in/online-medicine-order/thyronorm-50mcg-bottle-of-120-tablets-175229"), { packPrice: 100.98, packCount: 120 });
+  var atorva = pharmeasyPage("Atorva 20 Tablet", "151.91", "InStock");
+  assert.deepEqual(serverLib.readPagePrice(atorva, "https://pharmeasy.in/online-medicine-order/atorva-20mg-strip-of-15-tablets-222944"), { packPrice: 151.91, packCount: 15 });
+  assert.deepEqual(serverLib.readPagePrice(atorva, "https://pharmeasy.in/online-medicine-order/atorva-20mg-tab-15-s-222944"), { packPrice: 151.91, packCount: 15 });
+  assert.equal(serverLib.readPagePrice(atorva, "https://pharmeasy.in/online-medicine-order/atorva-20mg-tablet-222944"), null, "still no pack size, so still no price");
+});
+
+test("the salt is read from the page's product data only when the page names it", async function () {
+  var serverLib = require("../server.js");
+  function drugPage(name, activeIngredient) {
+    return "<script type=\"application/ld+json\">" + JSON.stringify({ "@type": "Drug", "name": name, "activeIngredient": activeIngredient,
+      "offers": { "price": "34.25", "priceCurrency": "INR", "availability": "https://schema.org/InStock" } }) + "</script>";
+  }
+  assert.equal(serverLib.readPageSalt(drugPage("Cymet Er 50Mg Strip Of 10 Tablets", "Metoprolol Succinate(47.5 Mg)")), "succinate");
+  assert.equal(serverLib.readPageSalt(drugPage("ATORVA 20mg Tablet 15's", "ATORVASTATIN CALCIUM  20 mg")), "calcium");
+  assert.equal(serverLib.readPageSalt(drugPage("Meto Er 50Mg Strip Of 10 Tablets", "Metoprolol(50.0 Mg)")), "", "no salt on the page, no salt filled in");
+  assert.equal(serverLib.readPageSalt("<html></html>"), "");
+
+  // Through keepLivePages: a blank salt is filled from the page, and the strength is left alone.
+  var url = "https://pharmeasy.in/online-medicine-order/cymet-er-50mg-tablet-26277";
+  var savedFetch = global.fetch;
+  global.fetch = function () {
+    return Promise.resolve({ status: 200, body: null, text: function () { return Promise.resolve(drugPage("Cymet Er 50Mg Strip Of 10 Tablets", "Metoprolol Succinate(47.5 Mg)")); } });
+  };
+  try {
+    var kept = await serverLib.keepLivePages([{ supplier: "PharmEasy", currency: "INR", salt: "", strengthValue: 50, strengthUnit: "mg", pageUrl: url }]);
+    assert.equal(kept.rows[0].salt, "succinate");
+    assert.equal(kept.rows[0].strengthValue, 50);
+    var named = await serverLib.keepLivePages([{ supplier: "PharmEasy", currency: "INR", salt: "tartrate", pageUrl: url }]);
+    assert.equal(named.rows[0].salt, "tartrate", "a salt the listing already states is not replaced");
+  } finally {
+    global.fetch = savedFetch;
+  }
+});
+
+test("out-of-stock listings are dropped and counted, in-stock ones keep the page price", async function () {
+  var serverLib = require("../server.js");
+  var pages = {
+    "https://pharmeasy.in/online-medicine-order/atorstat-20mg-tab-101978": pharmeasyPage("Atorstat 20Mg Strip Of 10 Tablets", "1", "OutOfStock"),
+    "https://pharmeasy.in/online-medicine-order/ator-20mg-tablet-35820": pharmeasyPage("Ator 20Mg Strip Of 10 Tablets", "75.60", "OutOfStock"),
+    "https://pharmeasy.in/online-medicine-order/atorva-20mg-strip-of-15-tablets-222944": pharmeasyPage("Atorva 20 Tablet", "151.91", "InStock")
+  };
+  var savedFetch = global.fetch;
+  global.fetch = function (url) {
+    var html = pages[url];
+    return Promise.resolve({ status: html ? 200 : 404, body: null, text: function () { return Promise.resolve(html || ""); } });
+  };
+  try {
+    var rows = Object.keys(pages).concat(["https://pharmeasy.in/online-medicine-order/gone-404"]).map(function (pageUrl) {
+      return { supplier: "PharmEasy", currency: "INR", packPrice: null, packCount: null, pageUrl: pageUrl };
+    });
+    var kept = await serverLib.keepLivePages(rows);
+    assert.equal(kept.outOfStock, 2);
+    assert.equal(kept.rows.length, 1, "the dead page is dropped too, but not counted as out of stock");
+    assert.equal(kept.rows[0].packPrice, 151.91);
+    assert.equal(kept.rows[0].packCount, 15);
+    assert.equal(kept.rows[0].priceSource, "page");
+  } finally {
+    global.fetch = savedFetch;
+  }
+});
+
 test("the supplier search asks for the generic ingredient, not only the US brand", function () {
   var serverLib = require("../server.js");
   assert.equal(serverLib.genericName("levothyroxine sodium 0.05 MG Oral Tablet [Synthroid]"), "levothyroxine sodium");

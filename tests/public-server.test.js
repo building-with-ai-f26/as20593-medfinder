@@ -91,8 +91,8 @@ test("only the published site may read answers from another origin", async funct
 test("an empty live search is retried once, a full one is not, and both costs are counted", async function () {
   var calls = 0;
   var answers = [
-    { ok: true, suppliers: [], us: null, costUsd: 0.005 },
-    { ok: true, suppliers: [{ supplier: "PharmEasy" }], us: null, costUsd: 0.006 },
+    { ok: true, suppliers: [], outOfStock: 2, us: null, costUsd: 0.005 },
+    { ok: true, suppliers: [{ supplier: "PharmEasy" }], outOfStock: 1, us: null, costUsd: 0.006 },
     { ok: true, suppliers: [{ supplier: "Netmeds" }], us: null, costUsd: 0.006 }
   ];
   var server = serverLib.createServer({ rateLimit: 100, ask: function () { calls += 1; return Promise.resolve(answers[calls - 1]); } });
@@ -103,6 +103,7 @@ test("an empty live search is retried once, a full one is not, and both costs ar
     assert.equal(calls, 2);
     assert.equal(retried.body.suppliers[0].supplier, "PharmEasy");
     assert.equal(retried.body.attempts, 2);
+    assert.equal(retried.body.outOfStock, 2, "the larger out-of-stock count is kept, since both attempts can find the same listings");
     assert.equal(Math.round(retried.body.costUsd * 1000), 11);
     var once = await call(port, "POST", "/listings", { "Content-Type": "application/json" }, body);
     assert.equal(calls, 3, "a search that found listings is not repeated");

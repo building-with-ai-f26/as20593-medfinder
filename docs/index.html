@@ -370,6 +370,15 @@
       </div>
 
       <div class="log-entry">
+        <h3>Build 4 · In-stock listings only · November 28, 2026</h3>
+        <ul>
+          <li><strong>Problem:</strong> A search showed PharmEasy's Atorstat 20 at ₹9.00 for 90 days. Its page was out of stock with no sale price, and its product data said ₹1, which is a placeholder. Most PharmEasy listings the model returned were out of stock: Ator 20, Atorva WP, Thyrox 30, and Eltroxin 50. Their prices were often old, for example Thyrox at ₹78.36 for 30 tablets while Apollo sells 120 for ₹132.50. PharmEasy writes each product twice in its product data. The "Drug" entry always says in stock, and the "Product" entry has the real status. In-stock listings also lost their price when the pack size was only in a hyphenated page address, such as <code>strip-of-15</code>.</li>
+          <li><strong>What shipped:</strong> A listing whose page says it is out of stock is dropped. A ₹1 pack price is not a price. The pack size is read from hyphenated addresses. When a listing leaves the salt blank, it is filled in only from the page's own ingredient field, for example "Metoprolol Succinate (47.5 mg)". The strength is never taken from there. The search asks for up to 5 in-stock listings. If every listing found is out of stock, the result says so.</li>
+          <li><strong>Checks:</strong> <code>node --test</code> includes fixtures shaped like the real PharmEasy and Netmeds pages. The fixed reader agreed with all 10 live pages checked: five out of stock, five in stock with the price a shopper sees, such as Atorva 20 at ₹153.93 for 15 tablets. In the chat, Lipitor 20 mg, Synthroid 50 mcg, and Lipitor 40 mg showed only in-stock listings, for example Atorva 20 at ₹923.58 for 90 days. Metoprolol succinate ER often finds no verified listing now. The in-stock listings the model returns, such as Meto ER, don't name the salt, so the rule refuses them, and the rest are out of stock.</li>
+        </ul>
+      </div>
+
+      <div class="log-entry">
         <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
         <ul>
           <li><strong>Chosen track:</strong> [A: 10-case domain eval and one outside target-user review; OR B: 3–5 outside users and replay findings]</li>

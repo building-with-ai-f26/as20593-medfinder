@@ -115,6 +115,8 @@ function cleanSupplier(row) {
   var packPrice = row.packPrice == null || row.packPrice === "" ? NaN : Number(row.packPrice);
   var packCount = row.packCount == null || row.packCount === "" ? NaN : Number(row.packCount);
   if (!isFinite(packPrice) || packPrice <= 0) packPrice = null;
+  // A rupee pack price of ₹1 or less is a placeholder, not a price.
+  if (packPrice != null && packPrice <= 1 && String(row.currency || "INR").trim().toUpperCase() === "INR") packPrice = null;
   if (!isFinite(packCount) || packCount <= 0) packCount = null;
   if (packPrice == null) packCount = packCount || null;
   var kind = normalizeName(row.shippingKind);
@@ -195,27 +197,77 @@ function packCountFrom(text) {
   var match = value.match(/\b(?:strip|bottle|pack|box|packet|tube|vial|jar)\s+of\s+(\d{1,4})\b/i) ||
     value.match(/\b(\d{1,4})\s*'s\b/i) ||
     value.match(/\((\d{1,4})\)/) ||
-    value.match(/-(\d{1,4})-s(?:[/?#]|$)/i) ||
+    value.match(/-(\d{1,4})-s(?:-\d+)?(?:[/?#]|$)/i) ||
     value.match(/\b(\d{1,4})\s+(?:tablets|capsules)\b/i);
   var count = match ? Number(match[1]) : NaN;
   return isFinite(count) && count > 0 && count <= 1000 ? count : null;
 }
 
-function readPagePrice(html, url) {
-  var text = String(html || "");
+// A page address often holds the pack size with hyphens, as in ".../atorva-20mg-strip-of-15-tablets-222944".
+function packCountFromUrl(url) {
+  return packCountFrom(url) || packCountFrom(String(url || "").replace(/[-_]+/g, " "));
+}
+
+function pageOfferNodes(html) {
   var nodes = [];
-  (text.match(/<script[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || []).forEach(function (block) {
+  (String(html || "").match(/<script[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || []).forEach(function (block) {
     try {
       offerNodes(JSON.parse(block.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "")), nodes);
     } catch (error) {}
   });
+  return nodes;
+}
+
+function offersOf(node) {
+  return (Array.isArray(node.offers) ? node.offers : [node.offers]).filter(function (offer) {
+    return offer && typeof offer === "object";
+  });
+}
+
+// Each offer in the product data carries a stock status. PharmEasy writes the product twice: its
+// "Drug" entry always says InStock, and its "Product" entry has the real status. So one offer for
+// the product marked out of stock is enough. Offers for other products on the page are ignored.
+function pageSaysOutOfStock(html) {
+  var nodes = pageOfferNodes(html);
+  if (!nodes.length) return false;
+  var product = String(nodes[0].name || "").trim().toLowerCase();
+  return nodes.some(function (node) {
+    if (String(node.name || "").trim().toLowerCase() !== product) return false;
+    return offersOf(node).some(function (offer) {
+      return /OutOfStock|SoldOut|Discontinued/i.test(String(offer.availability || ""));
+    });
+  });
+}
+
+// The product data often names the salt, as in "activeIngredient":"Metoprolol Succinate(47.5 Mg)".
+// Only the salt word is taken. The strength stays the listing's own, and match.js checks every rule.
+function readPageSalt(html) {
+  var nodes = pageOfferNodes(html);
+  if (!nodes.length) return "";
+  var product = String(nodes[0].name || "").trim().toLowerCase();
+  for (var i = 0; i < nodes.length; i += 1) {
+    if (String(nodes[i].name || "").trim().toLowerCase() !== product) continue;
+    var ingredient = nodes[i].activeIngredient;
+    var text = (Array.isArray(ingredient) ? ingredient : [ingredient]).map(function (item) {
+      return item && typeof item === "object" ? item.name : item;
+    }).join(" ");
+    var salt = String(text || "").match(/\b(succinate|tartrate|calcium|sodium|hydrochloride)\b/i);
+    if (salt) return salt[1].toLowerCase();
+  }
+  return "";
+}
+
+function readPagePrice(html, url) {
+  var text = String(html || "");
+  var nodes = pageOfferNodes(text);
   var title = (text.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || "";
   for (var i = 0; i < nodes.length; i += 1) {
-    var offer = Array.isArray(nodes[i].offers) ? nodes[i].offers[0] : nodes[i].offers;
+    var offer = offersOf(nodes[i])[0];
     var price = offer ? Number(offer.price != null ? offer.price : offer.lowPrice) : NaN;
     var currency = String((offer && offer.priceCurrency) || "INR").toUpperCase();
-    if (!isFinite(price) || price <= 0 || currency !== "INR") continue;
-    var count = packCountFrom(nodes[i].name) || packCountFrom(title) || packCountFrom(url);
+    // A pack priced at ₹1 is a placeholder. PharmEasy writes it when no sale price is set.
+    if (!isFinite(price) || price <= 1 || currency !== "INR") continue;
+    var count = packCountFrom(nodes[i].name) || packCountFrom(title) || packCountFromUrl(url);
     if (!count) continue;
     return { packPrice: Math.round(price * 100) / 100, packCount: count };
   }
@@ -223,7 +275,9 @@ function readPagePrice(html, url) {
 }
 
 // Keeps rows whose page opens. While the page is open, an Indian listing's price and pack size are
-// read from the page's own product data, which is more reliable than a search snippet.
+// read from the page's own product data, which is more reliable than a search snippet. A listing
+// its page marks out of stock is dropped: it can't be ordered, and its price is often old.
+// Resolves to { rows, outOfStock }, where outOfStock counts the dropped listings.
 function keepLivePages(rows) {
   return Promise.all(rows.map(function (row) {
     var controller = new AbortController();
@@ -242,9 +296,14 @@ function keepLivePages(rows) {
       }
       return response.text().then(function (html) {
         clearTimeout(timer);
-        var found = readPagePrice(html.slice(0, 5000000), row.pageUrl);
-        if (found) return Object.assign({}, row, found, { priceSource: "page" });
-        return Object.assign({}, row, { priceSource: row.packPrice != null ? "search" : "" });
+        var page = html.slice(0, 5000000);
+        if (pageSaysOutOfStock(page)) return { outOfStock: true };
+        // When the search left the salt blank, the page's own product data may name it.
+        var pageSalt = row.salt ? "" : readPageSalt(page);
+        var base = pageSalt ? Object.assign({}, row, { salt: pageSalt }) : row;
+        var found = readPagePrice(page, row.pageUrl);
+        if (found) return Object.assign({}, base, found, { priceSource: "page" });
+        return Object.assign({}, base, { priceSource: row.packPrice != null ? "search" : "" });
       }).catch(function () {
         clearTimeout(timer);
         return row;
@@ -254,7 +313,10 @@ function keepLivePages(rows) {
       return null;
     });
   })).then(function (checked) {
-    return checked.filter(Boolean);
+    return {
+      rows: checked.filter(function (row) { return row && !row.outOfStock; }),
+      outOfStock: checked.filter(function (row) { return row && row.outOfStock; }).length
+    };
   });
 }
 
@@ -280,13 +342,14 @@ function askModel(input) {
     "us.currency is USD. us.pageUrl must be on costplusdrugs.com, goodrx.com, drugs.com, or singlecare.com, not a manufacturer document.",
     "us.packPrice must be a number greater than 0 taken from that page. If the page does not show a price, set us to null.",
     "Prefer listing pages whose pack price and pack size appear in the search results. If a listing's price is not visible, packPrice is null. Do not estimate it.",
+    "Skip a listing whose page says it is out of stock or discontinued, and prefer the pack sizes the pharmacy sells now.",
     "Do not invent a URL, a price, or a shipping figure. If you cannot find a page, use an empty suppliers array or us null."
   ].join(" ");
   // A US brand such as Synthroid is often not sold in India under that name, so the search asks
   // for the generic ingredient. match.js still checks every row returned.
   var generic = genericName(input.rxnormName) || input.name || "";
   var question = [
-    "Find up to 3 current listings sold in India for",
+    "Find up to 5 current, in-stock listings sold in India for",
     generic,
     input.strength || "",
     input.form || "",
@@ -333,15 +396,16 @@ function askModel(input) {
       if (usCandidate && (usCandidate.currency !== "USD" || !allowedUsHost(usCandidate.pageUrl) || usCandidate.packPrice == null || usCandidate.packCount == null)) usCandidate = null;
       return Promise.all([
         keepLivePages(candidates),
-        usCandidate ? keepLivePages([usCandidate]) : Promise.resolve([]),
+        usCandidate ? keepLivePages([usCandidate]) : Promise.resolve({ rows: [], outOfStock: 0 }),
         usdInrRate()
       ]).then(function (checked) {
       var cost = payload && payload.usage && payload.usage.cost;
       return {
         ok: true,
         reason: "",
-        suppliers: checked[0],
-        us: checked[1][0] || null,
+        suppliers: checked[0].rows,
+        outOfStock: checked[0].outOfStock,
+        us: checked[1].rows[0] || null,
         usdInr: checked[2],
         model: MODEL,
         costUsd: typeof cost === "number" ? cost : null
@@ -501,7 +565,9 @@ function createServer(options) {
         return ask(query).then(function (second) {
           if (!second || second.ok === false) return first;
           var cost = (typeof first.costUsd === "number" ? first.costUsd : 0) + (typeof second.costUsd === "number" ? second.costUsd : 0);
-          return Object.assign({}, second, { costUsd: cost || null, attempts: 2 });
+          // Both attempts can find the same sold-out listings, so the larger count is kept, not the sum.
+          var outOfStock = Math.max(first.outOfStock || 0, second.outOfStock || 0);
+          return Object.assign({}, second, { costUsd: cost || null, attempts: 2, outOfStock: outOfStock });
         });
       }).then(function (result) {
         sendJson(response, 200, result);
@@ -576,5 +642,8 @@ module.exports = {
   listenHost: listenHost,
   allowedOrigins: allowedOrigins,
   genericName: genericName,
-  readPagePrice: readPagePrice
+  readPagePrice: readPagePrice,
+  pageSaysOutOfStock: pageSaysOutOfStock,
+  readPageSalt: readPageSalt,
+  keepLivePages: keepLivePages
 };

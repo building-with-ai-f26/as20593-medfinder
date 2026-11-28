@@ -593,7 +593,11 @@
     } else if (result.kind === "none") {
       box.classList.add("unknown");
       title.textContent = "No verified listing found";
-      lines.push("The live search didn't return an Indian listing with a working page for this exact medicine. Nothing is shown rather than a guess.");
+      if (result.live && result.live.outOfStock > 0) {
+        lines.push("The live search found Indian listings for this medicine, but their pages say they are out of stock, so none is shown. Try again later.");
+      } else {
+        lines.push("The live search didn't return an Indian listing with a working page for this exact medicine. Nothing is shown rather than a guess.");
+      }
     } else if (result.kind === "blocked") {
       box.classList.add("blocked");
       title.textContent = "Not available here";
