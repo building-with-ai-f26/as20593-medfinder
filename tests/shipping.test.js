@@ -154,21 +154,26 @@ test("prescriptions and orders are no longer sent to the server", async function
 
 test("the service role is sent only to the database and the public SQL grants nothing", async function () {
   var seen = [];
-  var store = ratingsLib.createSupabaseRatings({
-    url: "https://example.supabase.co",
-    serviceRoleKey: "service-role-test",
-    fetch: function (url, options) {
-      seen.push({ url: url, authorization: options.headers.Authorization, body: options.body });
-      return Promise.resolve({ ok: false, status: 401 });
-    }
-  });
-  var result = await store.save({ id: "order-abc123", sellerId: "pharmeasy", stars: 5 });
+  function storeWith(key) {
+    return ratingsLib.createSupabaseRatings({
+      url: "https://example.supabase.co",
+      serviceRoleKey: key,
+      fetch: function (url, options) {
+        seen.push({ url: url, apikey: options.headers.apikey, authorization: options.headers.Authorization, body: options.body });
+        return Promise.resolve({ ok: false, status: 401 });
+      }
+    });
+  }
+  var result = await storeWith("eyJservice-role-test").save({ id: "order-abc123", sellerId: "pharmeasy", stars: 5 });
   assert.equal(result.stored, false);
   assert.equal(result.reason, "database_error");
   assert.equal(JSON.stringify(result).indexOf("service-role-test"), -1);
   assert.equal(seen[0].url, "https://example.supabase.co/rest/v1/seller_ratings");
-  assert.equal(seen[0].authorization, "Bearer service-role-test");
+  assert.equal(seen[0].authorization, "Bearer eyJservice-role-test", "a legacy JWT key also goes in Authorization");
   assert.deepEqual(JSON.parse(seen[0].body), { id: "order-abc123", seller_id: "pharmeasy", stars: 5 });
+  await storeWith("sb_secret_test").save({ id: "order-abc124", sellerId: "netmeds", stars: 4 });
+  assert.equal(seen[1].apikey, "sb_secret_test");
+  assert.equal(seen[1].authorization, undefined, "a newer secret key is sent only as apikey");
 
   var sql = fs.readFileSync(path.join(__dirname, "../migrations/001_clinic.sql"), "utf8");
   assert.match(sql, /enable row level security/i);

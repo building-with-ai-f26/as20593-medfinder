@@ -148,9 +148,9 @@ test("the database summary is read with the service role and unknown sellers are
   var seen = [];
   var store = ratingsLib.createSupabaseRatings({
     url: "https://example.supabase.co/",
-    serviceRoleKey: "service-role-test",
+    serviceRoleKey: "sb_secret_summary_test",
     fetch: function (url, options) {
-      seen.push({ url: url, method: options.method, auth: options.headers.Authorization });
+      seen.push({ url: url, method: options.method, apikey: options.headers.apikey, auth: options.headers.Authorization });
       return Promise.resolve({ ok: true, json: function () {
         return Promise.resolve([
           { seller_id: "pharmeasy", rating_count: 9, average_stars: "4.22" },
@@ -163,7 +163,8 @@ test("the database summary is read with the service role and unknown sellers are
   var summary = await store.summary();
   assert.equal(seen[0].url, "https://example.supabase.co/rest/v1/seller_rating_summary?select=seller_id,rating_count,average_stars");
   assert.equal(seen[0].method, "GET");
-  assert.equal(seen[0].auth, "Bearer service-role-test");
+  assert.equal(seen[0].apikey, "sb_secret_summary_test");
+  assert.equal(seen[0].auth, undefined);
   assert.deepEqual(summary.sellers, {
     pharmeasy: { name: "PharmEasy", count: 9, average: 4.22 },
     "apollo-pharmacy": { name: "Apollo Pharmacy", count: 2, average: 3.5 }

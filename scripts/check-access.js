@@ -3,13 +3,16 @@
 
 var ROW = "security-probe-" + Date.now().toString(36);
 
+// Legacy anon and service_role keys are JWTs and also go in Authorization.
+// Newer sb_publishable_ and sb_secret_ keys are not JWTs, so they are sent only as apikey.
 function headers(key) {
-  return {
+  var sent = {
     apikey: key,
-    Authorization: "Bearer " + key,
     "Content-Type": "application/json",
     Prefer: "return=representation"
   };
+  if (/^eyJ/.test(String(key))) sent.Authorization = "Bearer " + key;
+  return sent;
 }
 
 function request(url, key, method, body) {
