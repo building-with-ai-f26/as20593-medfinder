@@ -251,10 +251,56 @@ function readPageSalt(html) {
     var text = (Array.isArray(ingredient) ? ingredient : [ingredient]).map(function (item) {
       return item && typeof item === "object" ? item.name : item;
     }).join(" ");
-    var salt = String(text || "").match(/\b(succinate|tartrate|calcium|sodium|hydrochloride)\b/i);
+    var salt = String(text || "").match(/\b(succinate|tartrate|calcium|sodium|hydrochloride|potassium|besylate)\b/i);
     if (salt) return salt[1].toLowerCase();
   }
   return "";
+}
+
+// The product's own name on its page, such as "Carbophage Xr 500Mg Strip Of 10 Tablets": the product
+// data first, then the page title.
+function readPageName(html) {
+  var text = String(html || "");
+  var nodes = pageOfferNodes(text);
+  if (nodes.length && nodes[0].name) return String(nodes[0].name).trim();
+  var og = text.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i);
+  if (og) return og[1].trim();
+  return ((text.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || "").trim();
+}
+
+var RELEASE_WORDS = /\b(xl|xr|er|sr|cr|pr|la|mr|cd|xt)\b|prolonged|extended|sustained|controlled|modified/i;
+
+// What the page's product name says about strength, form, and release. The search model labelled
+// plain "METFORM 500mg Tablet" as extended-release, so these come from the page, not the model.
+// A strength counts only when the name has exactly one (a combination names two). A name without
+// ER, XR, SR, XL, or a similar word is a regular tablet. An empty name says nothing.
+function pageFacts(name) {
+  var text = String(name || "");
+  if (!text) return { strength: null, form: "", release: "" };
+  var strengths = [];
+  text.replace(/(\d+(?:\.\d+)?)\s*(mg|mcg)\b/gi, function (all, value, unit) {
+    strengths.push({ value: Number(value), unit: unit.toLowerCase() });
+    return all;
+  });
+  var form = /\b(tablets?|tab)\b/i.test(text) ? "tablet" : /\b(capsules?|cap)\b/i.test(text) ? "capsule" : "";
+  return {
+    strength: strengths.length === 1 ? strengths[0] : null,
+    form: form,
+    release: RELEASE_WORDS.test(text) ? "ER" : "IR"
+  };
+}
+
+// The page's facts replace the search model's for this listing. match.js then compares them with
+// the request, so a regular tablet the model called extended-release is refused.
+function withPageFacts(row, html) {
+  var facts = pageFacts(readPageName(html));
+  var next = Object.assign({}, row, { release: facts.release || row.release });
+  if (facts.form) next.form = facts.form;
+  if (facts.strength) {
+    next.strengthValue = facts.strength.value;
+    next.strengthUnit = facts.strength.unit;
+  }
+  return next;
 }
 
 function readPagePrice(html, url) {
@@ -300,7 +346,7 @@ function keepLivePages(rows) {
         if (pageSaysOutOfStock(page)) return { outOfStock: true };
         // When the search left the salt blank, the page's own product data may name it.
         var pageSalt = row.salt ? "" : readPageSalt(page);
-        var base = pageSalt ? Object.assign({}, row, { salt: pageSalt }) : row;
+        var base = withPageFacts(pageSalt ? Object.assign({}, row, { salt: pageSalt }) : row, page);
         var found = readPagePrice(page, row.pageUrl);
         if (found) return Object.assign({}, base, found, { priceSource: "page" });
         return Object.assign({}, base, { priceSource: row.packPrice != null ? "search" : "" });
@@ -508,7 +554,8 @@ function createServer(options) {
 
   // The page checks this first. On Render's free plan it also wakes a sleeping server.
   if (request.method === "GET" && url.pathname === "/health") {
-    sendJson(response, 200, { ok: true, ready: !!process.env.OPENROUTER_API_KEY });
+    // Render sets RENDER_GIT_COMMIT, so a check can tell which commit is live.
+    sendJson(response, 200, { ok: true, ready: !!process.env.OPENROUTER_API_KEY, commit: String(process.env.RENDER_GIT_COMMIT || "").slice(0, 7) });
     return;
   }
 
@@ -645,5 +692,7 @@ module.exports = {
   readPagePrice: readPagePrice,
   pageSaysOutOfStock: pageSaysOutOfStock,
   readPageSalt: readPageSalt,
+  readPageName: readPageName,
+  pageFacts: pageFacts,
   keepLivePages: keepLivePages
 };

@@ -135,7 +135,7 @@
     return failures;
   }
 
-  var SALT_WORDS = ["hydrochloride", "hcl", "succinate", "tartrate", "calcium", "sodium"];
+  var SALT_WORDS = ["hydrochloride", "hcl", "succinate", "tartrate", "calcium", "sodium", "potassium", "besylate"];
 
   function canonicalSalt(value) {
     var text = normalizeName(value);
@@ -161,9 +161,30 @@
 
   function ingredientFromRxNorm(name) {
     var text = normalizeName(name).replace(/\[[^\]]*\]/g, " ");
+    // "24 HR metoprolol succinate 50 MG Extended Release Oral Tablet": the hours are not the ingredient.
+    text = text.replace(/(^| )\d+ ?hr( |$)/g, " ");
     text = text.replace(/\d+(?:\.\d+)?\s*(mg|mcg|g|units\/ml).*/, " ");
     text = text.replace(/\b(oral|tablet|tablets|capsule|capsules|injection|extended|immediate|release|hr|hour)\b/g, " ");
     return ingredientKey(text);
+  }
+
+  // The one salt RxNorm names for an ingredient, or "" when it names more than one (metoprolol
+  // succinate and tartrate) or none. Each part of a combination is read on its own.
+  function singleSaltIn(conceptNames, ingredient) {
+    var key = ingredientKey(ingredient);
+    if (!key) return "";
+    var salts = {};
+    (conceptNames || []).forEach(function (name) {
+      String(name || "").split(" / ").forEach(function (part) {
+        if (ingredientFromRxNorm(part) !== key) return;
+        // RxNorm also lists some entries without the salt ("ezetimibe 10 MG / rosuvastatin 10 MG").
+        // Those say nothing about which salt it is, so only the named salts are counted.
+        var salt = saltFromText(part);
+        if (salt) salts[salt] = true;
+      });
+    });
+    var found = Object.keys(salts);
+    return found.length === 1 ? found[0] : "";
   }
 
   function supplierStrength(row) {
@@ -250,7 +271,8 @@
     return prepared;
   }
 
-  function filterSuppliers(input, suppliers, rxnormName) {
+  // options.singleSalt is the one salt RxNorm names for this ingredient (lookup.js), if any.
+  function filterSuppliers(input, suppliers, rxnormName, options) {
     var local = matchDrug(input || {});
     if (local.status === "blocked" || local.status === "invalid") {
       return { status: local.status, message: local.message, suppliers: [], failures: [], sample: local };
@@ -283,9 +305,11 @@
         rowFailures.push({ rule: "ingredient", detail: "Ingredient does not agree." });
       }
       // Indian listing pages often name only the ingredient ("Atorvastatin 20 mg"). That is accepted only
-      // for an ingredient sold in a single salt form (singleSalt in catalog.js). Metoprolol is sold as
-      // succinate and as tartrate, so its listing must name the salt. A named wrong salt always fails.
-      var unstatedButSingle = !row.salt && identity && identity.singleSalt;
+      // for an ingredient sold in a single salt form: singleSalt in catalog.js, or every RxNorm entry
+      // naming the same salt (rosuvastatin calcium). Metoprolol is sold as succinate and as tartrate,
+      // so its listing must name the salt. A named wrong salt always fails.
+      var rxnormSingle = options && options.singleSalt && canonicalSalt(options.singleSalt) === canonicalSalt(expectedSalt);
+      var unstatedButSingle = !row.salt && ((identity && identity.singleSalt) || rxnormSingle);
       if (expectedSalt && row.salt !== canonicalSalt(expectedSalt) && !unstatedButSingle) {
         rowFailures.push({
           rule: "salt",
@@ -673,6 +697,8 @@
     usSupply: usSupply,
     runChecks: runChecks,
     money: money,
-    formatStrength: formatStrength
+    formatStrength: formatStrength,
+    ingredientOf: ingredientFromRxNorm,
+    singleSaltIn: singleSaltIn
   };
 })();

@@ -120,10 +120,11 @@ test("the health check says whether the OpenRouter key is set, without showing i
   try {
     process.env.OPENROUTER_API_KEY = "";
     var off = await call(port, "GET", "/health", {});
-    assert.deepEqual(off.body, { ok: true, ready: false });
+    assert.deepEqual([off.body.ok, off.body.ready], [true, false]);
     process.env.OPENROUTER_API_KEY = "test-value-not-a-key";
     var on = await call(port, "GET", "/health", { Origin: "https://building-with-ai-f26.github.io" });
-    assert.deepEqual(on.body, { ok: true, ready: true });
+    assert.deepEqual([on.body.ok, on.body.ready], [true, true]);
+    assert.deepEqual(Object.keys(on.body).sort(), ["commit", "ok", "ready"], "nothing else is in the health check");
     assert.equal(on.headers["access-control-allow-origin"], "https://building-with-ai-f26.github.io");
     assert.equal(JSON.stringify(on.body).indexOf("test-value"), -1);
   } finally {

@@ -298,7 +298,49 @@
     }).catch(function () { return false; });
   }
 
+  // A blocked medicine is refused as soon as it is named, before any more questions.
+  function showBlocked() {
+    var request = chat.searchInput(session.draft);
+    var result = { kind: "blocked", local: match.matchDrug({ name: request.name }) };
+    track("showed_result", { status: result.kind });
+    session.lastResult = result;
+    card(resultCard(result));
+    afterSearch(result);
+  }
+
+  // RxNorm doesn't know the name, but suggests a spelling ("liptor" -> "lipitor"). The patient
+  // decides. Nothing is changed without that answer.
+  function askSpelling(typed, suggestion) {
+    var nice = suggestion.charAt(0).toUpperCase() + suggestion.slice(1);
+    session.mode = "intake";
+    session.asked = "";
+    bot("I couldn't find \"" + typed + "\" in RxNorm, the US drug list. Did you mean " + nice + "?", [
+      { label: "Yes, " + nice, primary: true, onClick: function () {
+        me("Yes, " + nice);
+        session.history.push({ role: "user", content: "Yes, it's " + nice + "." });
+        session.draft = chat.applyUpdates(session.draft, { name: nice }, "", { trusted: true }).draft;
+        session.checkedName = nice.toLowerCase();
+        continueIntake("");
+      } },
+      { label: "No, keep \"" + typed + "\"", onClick: function () {
+        me("No, keep \"" + typed + "\"");
+        continueIntake("");
+      } }
+    ]);
+  }
+
   function continueIntake(reply) {
+    var name = String(session.draft.name || "").trim();
+    if (name && match.matchDrug({ name: name }).status === "blocked") return showBlocked();
+    if (name && session.checkedName !== name.toLowerCase()) {
+      session.checkedName = name.toLowerCase();
+      setBusy(true);
+      return lookup.spellingFor(name).then(function (suggestion) {
+        setBusy(false);
+        if (suggestion) return askSpelling(name, suggestion);
+        continueIntake(reply);
+      });
+    }
     var next = chat.nextMissing(session.draft);
     if (next === "release") {
       setBusy(true);
