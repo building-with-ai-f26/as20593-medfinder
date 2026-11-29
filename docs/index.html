@@ -379,6 +379,15 @@
       </div>
 
       <div class="log-entry">
+        <h3>Build 4 · Fixes from the eval · November 28, 2026</h3>
+        <ul>
+          <li><strong>Problem:</strong> The first eval run (Track A, below) found 13 of 29 seller links out of stock on their own page. The live Render server was still on the November 27 code: Render's automatic deploys were not firing, so the in-stock fix was on <code>main</code> but not live. It was deployed by hand on November 28. The eval also found that the search model's word was trusted for release type. Plain METFORM 500mg was shown as extended-release. "losartan 50" was searched as losartan with hydrochlorothiazide, because that is the first entry RxNorm lists. "liptor 40mg" and Crestor 10 mg were refused although the listings were right. Adderall was asked a release question before it was refused.</li>
+          <li><strong>What shipped:</strong> The server reads strength, form, and release from the pharmacy page's own product name, not from the model. RxNorm entries with one ingredient come before combinations, and "Toprol XL" is looked up as "Toprol". A name RxNorm doesn't know gets its spelling suggestion as a question ("Did you mean Lipitor?"), and nothing changes without a yes. A listing may leave out the salt only when every RxNorm entry for the ingredient names the same salt, such as rosuvastatin calcium. Metoprolol is sold as two salts, so its listing must still name one. A blocked medicine is refused as soon as it is named. <code>/health</code> reports the deployed commit, so a stale server shows up.</li>
+          <li><strong>Checks:</strong> <code>node --test</code> passes, and each new test in <code>tests/eval-fixes.test.js</code> fails on the previous code. On a local server, Crestor 10 mg, losartan 50, "liptor 40mg", Toprol XL 50 mg, and Glucophage 500 mg each showed verified listings, and all 9 seller links passed the link check.</li>
+        </ul>
+      </div>
+
+      <div class="log-entry">
         <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
         <ul>
           <li><strong>Chosen track:</strong> [A: 10-case domain eval and one outside target-user review; OR B: 3–5 outside users and replay findings]</li>
