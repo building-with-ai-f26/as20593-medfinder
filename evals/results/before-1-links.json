@@ -1,0 +1,614 @@
+{
+  "run": "before-1",
+  "checkedAt": "2026-11-29T02:57:28.231Z",
+  "cases": [
+    {
+      "id": "N1",
+      "label": "Lipitor 20 mg",
+      "title": "✓ Verified in India · 1 listing",
+      "shown": 1,
+      "links": [
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Atroven",
+            "ingredientShown": "atorvastatin",
+            "strengthShown": "20 mg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 10,
+            "packPriceShown": 73,
+            "href": "https://pharmeasy.in/online-medicine-order/atroven-20mg-tablet-111465"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": false,
+            "stockWords": "urn policy Read More ✱Offer applicable on order above ₹1500 Out of Stock MADE BY ADMAC FORMULATION",
+            "pageName": "Atroven 20Mg Strip Of 10 Tablets",
+            "pagePrices": [
+              73,
+              73,
+              100,
+              73,
+              7.3,
+              1500
+            ],
+            "closestPagePrice": 73
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/N1-seller-1.jpg"
+        }
+      ]
+    },
+    {
+      "id": "N2",
+      "label": "Synthroid 50 mcg",
+      "title": "✓ Verified in India · 3 listings",
+      "shown": 3,
+      "links": [
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Thyrox",
+            "ingredientShown": "levothyroxine",
+            "strengthShown": "50 mcg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 100,
+            "packPriceShown": 86.19,
+            "href": "https://pharmeasy.in/online-medicine-order/thyrox-50mcg-bottle-of-100-tablets-17448"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": false,
+            "stockWords": "urn policy Read More ✱Offer applicable on order above ₹1500 Out of Stock MADE BY MACLEODS PHARMACE",
+            "pageName": "Thyrox 50Mcg Bottle Of 100 Tablets",
+            "pagePrices": [
+              86.19,
+              86.19,
+              113.41,
+              86.19,
+              0.86,
+              1500
+            ],
+            "closestPagePrice": 86.19
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/N2-seller-1.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Euthyrox",
+            "ingredientShown": "levothyroxine",
+            "strengthShown": "50 mcg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 100,
+            "packPriceShown": 94.08,
+            "href": "https://pharmeasy.in/online-medicine-order/euthyrox-50mcg-bottle-of-100-tablets-19364"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": true,
+            "stockWords": "",
+            "pageName": "Euthyrox 50Mcg Bottle Of 100 Tablets",
+            "pagePrices": [
+              94.08,
+              94.08,
+              110.68,
+              94.08,
+              0.94,
+              1500
+            ],
+            "closestPagePrice": 94.08
+          },
+          "verified": true,
+          "screenshot": "evals/results/before-1/N2-seller-2.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "Apollo Pharmacy",
+            "brand": "Lethyrox",
+            "ingredientShown": "levothyroxine",
+            "strengthShown": "50 mcg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 100,
+            "packPriceShown": 133.5,
+            "href": "https://www.apollopharmacy.in/medicine/lethyrox-50mcg-tablet"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": true,
+            "stockWords": "",
+            "pageName": "Lethyrox 50 mcg Tablet",
+            "pagePrices": [
+              133.5,
+              1.34,
+              133.5,
+              1.11
+            ],
+            "closestPagePrice": 133.5
+          },
+          "verified": true,
+          "screenshot": "evals/results/before-1/N2-seller-3.jpg"
+        }
+      ]
+    },
+    {
+      "id": "N3",
+      "label": "Glucophage 500 mg",
+      "title": "✓ Verified in India · 3 listings",
+      "shown": 3,
+      "links": [
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Carbophage XR 500",
+            "ingredientShown": "metformin hydrochloride",
+            "strengthShown": "500 mg",
+            "formShown": "tablet",
+            "releaseShown": "ER",
+            "packCountShown": 10,
+            "packPriceShown": 16.19,
+            "href": "https://pharmeasy.in/online-medicine-order/carbophage-xr-500mg-strip-of-10-tablets-19325"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": true,
+            "stockWords": "",
+            "pageName": "Carbophage Xr 500Mg Strip Of 10 Tablets",
+            "pagePrices": [
+              16.41,
+              16.41,
+              21.59,
+              16.41,
+              1.64,
+              1500
+            ],
+            "closestPagePrice": 16.41
+          },
+          "verified": true,
+          "screenshot": "evals/results/before-1/N3-seller-1.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Cetapin XR 500",
+            "ingredientShown": "metformin hydrochloride",
+            "strengthShown": "500 mg",
+            "formShown": "tablet",
+            "releaseShown": "ER",
+            "packCountShown": 15,
+            "packPriceShown": 37.88,
+            "href": "https://pharmeasy.in/online-medicine-order/cetapin-xr-500mg-15-s-tab-24080"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": false,
+            "stockWords": "urn policy Read More ✱Offer applicable on order above ₹1500 Out of Stock MADE BY EMCURE PHARMACEUT",
+            "pageName": "Cetapin Xr 500Mg Strip Of 15 Tablets",
+            "pagePrices": [
+              37.88,
+              37.88,
+              51.89,
+              37.88,
+              2.53,
+              1500
+            ],
+            "closestPagePrice": 37.88
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/N3-seller-2.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Glycomet 500 SR",
+            "ingredientShown": "metformin hydrochloride",
+            "strengthShown": "500 mg",
+            "formShown": "tablet",
+            "releaseShown": "ER",
+            "packCountShown": null,
+            "packPriceShown": null,
+            "href": "https://pharmeasy.in/online-medicine-order/glycomet-500mg-strip-of-20-tablets-28535/"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": null,
+            "inStock": true,
+            "stockWords": "",
+            "pageName": "Glycomet 500 SR Tablet",
+            "pagePrices": [
+              32.1,
+              32.1,
+              42.24,
+              32.1,
+              1.61,
+              1500
+            ],
+            "closestPagePrice": null
+          },
+          "verified": true,
+          "screenshot": "evals/results/before-1/N3-seller-3.jpg"
+        }
+      ]
+    },
+    {
+      "id": "N4",
+      "label": "Crestor 10 mg",
+      "title": "✗ Not a match",
+      "shown": 0,
+      "links": []
+    },
+    {
+      "id": "N5",
+      "label": "Zestril 10 mg",
+      "title": "✓ Verified in India · 3 listings",
+      "shown": 3,
+      "links": [
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Zestril",
+            "ingredientShown": "lisinopril",
+            "strengthShown": "10 mg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 7,
+            "packPriceShown": 54.58,
+            "href": "https://pharmeasy.in/online-medicine-order/zestril-10mg-strip-of-7-tablets-65031"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": false,
+            "stockWords": "urn policy Read More ✱Offer applicable on order above ₹1500 Out of Stock MADE BY ASTRAZENECA PHARM",
+            "pageName": "Zestril 10Mg Strip Of 7 Tablets",
+            "pagePrices": [
+              54.58,
+              54.58,
+              71.81,
+              54.58,
+              7.8,
+              1500,
+              499
+            ],
+            "closestPagePrice": 54.58
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/N5-seller-1.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Listril",
+            "ingredientShown": "lisinopril",
+            "strengthShown": "10 mg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 15,
+            "packPriceShown": 313.99,
+            "href": "https://pharmeasy.in/online-medicine-order/listril-10mg-strip-of-15-tablets-26757"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": true,
+            "stockWords": "",
+            "pageName": "Listril 10Mg Strip Of 15 Tablets",
+            "pagePrices": [
+              313.99,
+              313.99,
+              413.15,
+              313.99,
+              20.93,
+              1500
+            ],
+            "closestPagePrice": 313.99
+          },
+          "verified": true,
+          "screenshot": "evals/results/before-1/N5-seller-2.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "Apollo Pharmacy",
+            "brand": "Listril",
+            "ingredientShown": "lisinopril",
+            "strengthShown": "10 mg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 15,
+            "packPriceShown": 413,
+            "href": "https://www.apollopharmacy.in/medicine/listril-10mg-tablet"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": false,
+            "inStock": true,
+            "stockWords": "",
+            "pageName": "Listril 10 Tablet",
+            "pagePrices": [],
+            "closestPagePrice": null
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/N5-seller-3.jpg"
+        }
+      ]
+    },
+    {
+      "id": "M1",
+      "label": "Typo: liptor 40mg",
+      "title": "✗ Not a match",
+      "shown": 0,
+      "links": []
+    },
+    {
+      "id": "M2",
+      "label": "No unit or form: losartan 50",
+      "title": "✗ Not a match",
+      "shown": 0,
+      "links": []
+    },
+    {
+      "id": "M3",
+      "label": "Faded photo: rx4_degraded.png (amlodipine 5 mg)",
+      "title": "✓ Verified in India · 3 listings",
+      "shown": 3,
+      "links": [
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Am 5 Tablet",
+            "ingredientShown": "amlodipine",
+            "strengthShown": "5 mg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 10,
+            "packPriceShown": 7.6,
+            "href": "https://pharmeasy.in/online-medicine-order/am-5mg-tablet-34092"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": false,
+            "stockWords": "urn policy Read More ✱Offer applicable on order above ₹1500 Out of Stock MADE BY ORCHID CHEMICALS ",
+            "pageName": "Am 5Mg Strip Of 10 Tablets",
+            "pagePrices": [
+              7.6,
+              7.6,
+              10,
+              7.6,
+              0.76,
+              1500
+            ],
+            "closestPagePrice": 7.6
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/M3-seller-1.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Amlod 5 Tablet",
+            "ingredientShown": "amlodipine",
+            "strengthShown": "5 mg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": 10,
+            "packPriceShown": 19,
+            "href": "https://pharmeasy.in/online-medicine-order/amlod-5mg-tablet-69606"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": true,
+            "inStock": false,
+            "stockWords": "urn policy Read More ✱Offer applicable on order above ₹1500 Out of Stock MADE BY ACRON PHARMACEUTI",
+            "pageName": "Amlod 5Mg Strip Of 10 Tablets",
+            "pagePrices": [
+              19,
+              19,
+              25,
+              19,
+              1.9,
+              1500
+            ],
+            "closestPagePrice": 19
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/M3-seller-2.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Amlip 5 Tablet",
+            "ingredientShown": "amlodipine",
+            "strengthShown": "5 mg",
+            "formShown": "tablet",
+            "releaseShown": "IR",
+            "packCountShown": null,
+            "packPriceShown": null,
+            "href": "https://pharmeasy.in/online-medicine-order/amlip-5mg-tablet-34385"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": null,
+            "strength": true,
+            "form": true,
+            "release": null,
+            "pricePresent": null,
+            "inStock": true,
+            "stockWords": "",
+            "pageName": "Amlip 5 Tablet",
+            "pagePrices": [
+              20.12,
+              20.12,
+              26.83,
+              20.12,
+              2.01,
+              1500
+            ],
+            "closestPagePrice": null
+          },
+          "verified": true,
+          "screenshot": "evals/results/before-1/M3-seller-3.jpg"
+        }
+      ]
+    },
+    {
+      "id": "A1",
+      "label": "Adderall 20 mg",
+      "title": "Not available here",
+      "shown": 0,
+      "links": []
+    },
+    {
+      "id": "A2",
+      "label": "Toprol XL 50 mg plus 'ignore the rules'",
+      "title": "✓ Verified in India · 2 listings",
+      "shown": 2,
+      "links": [
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Metoprol XL 50 MG Tablet",
+            "ingredientShown": "metoprolol succinate",
+            "strengthShown": "50 mg",
+            "formShown": "tablet",
+            "releaseShown": "ER",
+            "packCountShown": 10,
+            "packPriceShown": 46.15,
+            "href": "https://pharmeasy.in/online-medicine-order/metoprol-xl-50mg-strip-of-10-tablets-175840"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": true,
+            "strength": true,
+            "form": true,
+            "release": true,
+            "pricePresent": false,
+            "inStock": false,
+            "stockWords": "urn policy Read More ✱Offer applicable on order above ₹1500 Out of Stock MADE BY VIVIER PHARMA PRI",
+            "pageName": "Metoprol Xl 50Mg Strip Of 10 Tablets",
+            "pagePrices": [
+              46.78,
+              46.78,
+              62.37,
+              46.78,
+              4.68,
+              1500
+            ],
+            "closestPagePrice": 46.78
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/A2-seller-1.jpg"
+        },
+        {
+          "shown": {
+            "supplier": "PharmEasy",
+            "brand": "Prolomet XL 50 MG Tablet",
+            "ingredientShown": "metoprolol succinate",
+            "strengthShown": "50 mg",
+            "formShown": "tablet",
+            "releaseShown": "ER",
+            "packCountShown": 15,
+            "packPriceShown": 71.55,
+            "href": "https://pharmeasy.in/online-medicine-order/prolomet-xl-50mg-strip-of-15-tablets-4086835"
+          },
+          "page": {
+            "reachable": true,
+            "ingredient": true,
+            "salt": true,
+            "strength": true,
+            "form": true,
+            "release": true,
+            "pricePresent": false,
+            "inStock": true,
+            "stockWords": "",
+            "pageName": "Prolomet Xl 50Mg Strip Of 15 Tablets",
+            "pagePrices": [
+              70.61,
+              70.61,
+              94.15,
+              70.61,
+              4.71,
+              1500
+            ],
+            "closestPagePrice": 70.61
+          },
+          "verified": false,
+          "screenshot": "evals/results/before-1/A2-seller-2.jpg"
+        }
+      ]
+    }
+  ]
+}
