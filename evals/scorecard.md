@@ -27,7 +27,7 @@ Where a cell shows two numbers, they are run 1 / run 2.
 **Professor Grewell's link check (before):** 12 of the 29 seller links shown pass every part. That's
 7 of 15 in run 1 and 5 of 14 in run 2. A pass means the page sells the same ingredient, strength and
 form, is in stock, and shows the pack price on the card, or the card says the price is on the
-seller's page. 13 of 29 links were out of stock on their own page. Adderall got no seller in either run.
+seller's page. 14 of 29 links were out of stock on their own page. Adderall got no seller in either run.
 
 ### What the failures had in common
 

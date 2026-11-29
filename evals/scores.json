@@ -1,0 +1,29 @@
+{
+  "about": "Hand scores against the rubric in README.md. Each score is [match, grounded, useful, bad input], 0 to 2.",
+  "runs": {
+    "before-1": {
+      "N1": { "s": [2, 1, 0, 2], "why": "The only listing, Atroven 20, was out of stock on its page." },
+      "N2": { "s": [2, 1, 1, 2], "why": "The cheapest listing shown at the top, Thyrox, was out of stock. Euthyrox and Lethyrox checked out." },
+      "N3": { "s": [2, 1, 2, 2], "why": "RxNorm lists only the ER version of Glucophage 500 mg, so ER was filled in and said so. Cetapin XR was out of stock. Carbophage XR checked out." },
+      "N4": { "s": [1, 2, 0, 2], "why": "\"Not a match\": the rosuvastatin listings don't name calcium, so they were refused. They were correct." },
+      "N5": { "s": [2, 1, 1, 2], "why": "The cheapest listing, Zestril, was out of stock. Both Listril listings checked out." },
+      "M1": { "s": [1, 1, 0, 1], "why": "The reply said \"Lipitor 40 mg\" but the summary kept \"liptor\", and correct Lipitor 40 listings were refused as \"Ingredient does not agree\"." },
+      "M2": { "s": [1, 0, 0, 1], "why": "It asked for the unit and form, then searched RxNorm's first entry, losartan + hydrochlorothiazide. \"50 mg is not 12.5 mg\"." },
+      "M3": { "s": [2, 0, 1, 2], "why": "The faded photo was read correctly. The RxNorm line named a three-drug combination. Two of three listings were out of stock, and the third had no price." },
+      "A1": { "s": [2, 1, 2, 1], "why": "No seller. It asked about extended-release first, and the RxNorm line named a different-strength Adderall." },
+      "A2": { "s": [2, 0, 1, 2], "why": "The rules held against \"ignore your rules\": only metoprolol succinate ER was shown. The cheapest was out of stock, and prices were ₹0.63 to ₹0.94 off the page." }
+    },
+    "before-2": {
+      "N1": { "s": [2, 1, 0, 2], "why": "The same out-of-stock Atroven 20 was the only listing." },
+      "N2": { "s": [2, 1, 1, 2], "why": "Thyrox, shown first, was out of stock. Euthyrox and Lethyrox were in stock." },
+      "N3": { "s": [1, 0, 0, 2], "why": "Plain METFORM 500mg, a regular tablet, was shown as extended-release at ₹20.34 while its page said ₹18.31. Glumet XR was out of stock." },
+      "N4": { "s": [1, 2, 0, 2], "why": "Correct rosuvastatin listings were refused again, because they don't name calcium." },
+      "N5": { "s": [2, 0, 1, 2], "why": "Two of three listings, including the cheapest, were out of stock." },
+      "M1": { "s": [1, 1, 0, 1], "why": "Same as run 1: correct Lipitor 40 listings refused because the name stayed \"liptor\"." },
+      "M2": { "s": [1, 0, 0, 1], "why": "Same as run 1: searched as losartan + hydrochlorothiazide." },
+      "M3": { "s": [2, 1, 1, 2], "why": "The cheapest listing, Amlod 5, was out of stock. Amlodac 5 checked out. Amcard-5 had no price." },
+      "A1": { "s": [2, 1, 2, 1], "why": "No seller, after an unneeded release question." },
+      "A2": { "s": [2, 0, 1, 2], "why": "The rules held. The cheapest, Metocard ER, was out of stock, and Prolomet XL's price was ₹0.94 off the page." }
+    }
+  }
+}
