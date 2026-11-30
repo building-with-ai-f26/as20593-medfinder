@@ -53,4 +53,13 @@ seller's page. 14 of 29 links were out of stock on their own page. Adderall got 
 
 ## After
 
-Pending: the same 10 cases, twice, on the live app after the fixes are deployed.
+On a local server with the fixes, the five cases that failed (N4 Crestor, M2 losartan, M1 "liptor
+40mg", A2 Toprol XL, N3 Glucophage) all showed verified listings, and all 9 seller links passed the
+link check. A1 Adderall is refused as soon as it is named. The full 10-case after run on the live
+app has not been done, so there is no after score out of 80 yet.
+
+## Outside review
+
+A friend tried the app. They found it easy to use and quite intuitive. They asked whether they
+could skip the Indian option and order locally, if that could be built in. Not built; it is listed
+in PRD v4 as later work, with sign-in and caregiver ordering.
