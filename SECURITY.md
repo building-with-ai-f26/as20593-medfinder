@@ -17,7 +17,7 @@ Checked on November 22, 2026, from this branch, before any Render or Supabase ac
 
 ## What the checks found
 
-- No secret prefix appeared in the repo or in the live pages at `https://asn5995.github.io/Medfinder/` and `https://asn5995.github.io/Medfinder/prototype/`. The OpenRouter key is read from the server environment.
+- No secret prefix appeared in the repo or in the live pages, which were then at the old personal repository. The site has since moved to `https://building-with-ai-f26.github.io/as20593-medfinder/` and `https://building-with-ai-f26.github.io/as20593-medfinder/prototype/`. The re-check of those links is below. The OpenRouter key is read from the server environment.
 - The first 20 calls to `/extract` reached the reader. Calls 21 through 30 returned HTTP 429 with "Too many requests. Wait and try again." The limit is 20 requests per visitor each 10 minutes, shared by `/extract`, `/listings`, and `/records`.
 - `GET /.env` and the path that climbs out of `prototype/` both returned 404. The body did not contain the OpenRouter key name.
 - `Adderall` on `/listings` returned `blocked` and the model function was not called.
@@ -54,7 +54,7 @@ Checked on November 22, 2026, from this branch, before any Render or Supabase ac
 - The GitHub Pages copy sends its requests to the Render service. The key stays on that server, and `GET /health` reports only whether it is set.
 - The server answers browser requests (CORS) only from `https://building-with-ai-f26.github.io` and `ALLOWED_ORIGINS`. A request from another origin gets 403 on preflight and no `Access-Control-Allow-Origin` header. Static files get no cross-origin header. CORS does not stop scripts that are not browsers, so the per-visitor limits and the OpenRouter spending cap remain the guards on cost.
 - A public page ignores `?api=`, so a shared link cannot redirect a prescription upload to another server. Only a page on this computer accepts it, and only for an address on this computer.
-- Open: the per-visitor limit keys on the first `X-Forwarded-For` address. Behind Render's proxy, a client that sends its own header may be able to change that key. Set the OpenRouter monthly cap before sharing the public link widely.
+- Open: the per-visitor limit keys on the first `X-Forwarded-For` address. Behind Render's proxy, a client that sends its own header may be able to change that key. The OpenRouter monthly cap of $10 (set December 6, 2026) limits what such a client can spend.
 
 ## Analytics without prescription details (added November 28, 2026)
 
@@ -64,11 +64,17 @@ Checked on November 22, 2026, from this branch, before any Render or Supabase ac
 - Checked on November 28 in headless Chrome with the real PostHog library and a normal browser user agent (PostHog drops events from "HeadlessChrome"). A fake chat, search, save, example tap, and upload of the fake `rx1_simple.png` produced 25 events. None contained the medicine, dose, file name, price, or pharmacy link, and no replay was uploaded. Event uploads were blocked during the check, so it added nothing to the PostHog project.
 - Testing uses fake, AI-generated prescriptions only. No real prescription has been entered.
 
+## Re-check on the course links (December 6, 2026)
+
+- The repository is `https://github.com/building-with-ai-f26/as20593-medfinder`. The product page is `https://building-with-ai-f26.github.io/as20593-medfinder/`, and the app is `https://building-with-ai-f26.github.io/as20593-medfinder/prototype/`.
+- The live product page, the app page, `prototype/config.js`, and `prototype/chat-ui.js` were downloaded and searched for `sb_secret_`, `service_role`, `sk-or-`, `sk-ant-`, `sk-proj_`, and `sk_live_`. None appeared.
+- The Render service at `https://as20593-medfinder.onrender.com/health` returned `ready: true` and the deployed commit. It reports whether the key is set, not the key itself.
+- **OpenRouter spending cap:** the OpenRouter key has a hard limit of $10 a month. OpenRouter refuses calls past that amount, and the limit resets on the first of each month. Confirmed on December 6, 2026 from OpenRouter's key endpoint (`GET /api/v1/key`), which returned `limit: 10` and `limit_reset: monthly`, with the next reset on January 1, 2027. Spend through December 6 is $0.38 in total. At about $0.007 per user run, the cap allows roughly 1,400 runs a month.
+
 ## Still open
 
 - The public-key insert and delete has not been tried on a real database. Do that after the development project exists, and only against development.
-- The OpenRouter monthly spending cap is not set. That setting is in the OpenRouter account.
-- Render and Supabase are described in the repo and are not connected. Until they are, GitHub Pages cannot run the rate limit, because it does not run `server.js`.
+- Render is connected. The public page calls `server.js` on Render, which applies the per-visitor limits. The 30-call test above was run on the local server, not against Render. Supabase is not connected, so saved records stay in the browser.
 - The in-memory limit clears when the process restarts, and it is not shared by more than one instance.
 - Supabase's free plan has no automatic backup. A manual export of production is required before the first production migration. That export has not been made, because production does not exist yet.
 - No file bucket exists. If one is added later, it stays private and files are shared with expiring links.

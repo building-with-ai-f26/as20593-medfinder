@@ -182,6 +182,12 @@
       <p class="meta">
         The November 15 screenshot uses catalog prices. PostHog records pageviews and clicks on this page and the prototype, but session replay is disabled.
       </p>
+      <p>
+        <img src="posthog-events.png" alt="PostHog Activity view for the MedFinder project on December 6, 2026. Eleven live events from building-with-ai-f26.github.io: pageviews, page leaves, and web vitals on the product page and the app, a clicked_try_product event, and a click on Open the app. No event shows a medicine or dose." style="width: 100%; border: 1px solid var(--border); border-radius: 8px;" />
+      </p>
+      <p class="meta">
+        PostHog events from the live site, December 6, 2026. A visit to this page and the app recorded pageviews, page leaves, web vitals, and the "Open the app" click. Events carry the page address and an anonymous visitor ID, never a medicine, dose, chat text, or file name. Session replay is off, so there is no replay to show.
+      </p>
     </section>
 
     <!-- LIVING PRD (Updated every week!) -->
@@ -234,7 +240,7 @@
       <h3>5. Hosting, database, and security (Week 3)</h3>
       <p><strong>Hosting:</strong> GitHub Pages publishes this page and the prototype from <code>docs/</code> on <code>main</code>. That host cannot run the Node server, so the published page calls the Render service at <code>https://as20593-medfinder.onrender.com</code> for chat, prescription reading, and live suppliers. The server answers browser requests only from this GitHub Pages site. Render's free plan sleeps when idle, so the first visit can take about a minute while the page shows "Waking up the MedFinder server". If the server cannot be reached, the page says so and offers Try again. <code>render.yaml</code> is the production service. Pull-request previews are off because they need a paid workspace. A bad deploy rolls back from the Render deploy list, or by reverting the commit on <code>main</code>. The Render service is live. Its automatic deploys don't fire, so each merge to <code>main</code> is deployed by hand, and <code>/health</code> shows which commit is live.</p>
       <p><strong>Database:</strong> Development and production are separate. <code>migrations/001_clinic.sql</code> stores the confirmed medicine text, the order, and one rating. Photos are not stored. The browser copy still works when no database is configured. Production migrations do not run on deploy. No Supabase project has been created, and the free plan will need a manual export before the first production change.</p>
-      <p><strong>Security:</strong> There is no sign-in. The paid routes and the database write allow 20 requests from one visitor in 10 minutes, then return 429. Chat has its own limit of 60 per visitor in 10 minutes, because one conversation takes several turns. The public database role has row security and no grants. The service-role key stays on the server. The OpenRouter monthly cap is not set yet. PostHog pageviews and clicks stay on. Session replay is disabled. The <code>phc_</code> key is public. Details are in <code>SECURITY.md</code>.</p>
+      <p><strong>Security:</strong> There is no sign-in. The paid routes and the database write allow 20 requests from one visitor in 10 minutes, then return 429. Chat has its own limit of 60 per visitor in 10 minutes, because one conversation takes several turns. The public database role has row security and no grants. The service-role key stays on the server. The OpenRouter key has a hard cap of $10 a month, set and confirmed on December 6, 2026. PostHog pageviews and clicks stay on. Session replay is disabled. The <code>phc_</code> key is public. Details are in <code>SECURITY.md</code>.</p>
       <p><strong>Analytics:</strong> PostHog never receives prescription details. Clicks are counted without the clicked button's text or link, because buttons and seller links in the chat contain the medicine and dose. The app's own events, such as "showed result", carry only a status, a count, a file type, a seller id, or a star rating. They never carry the medicine, dose, RxCUI, chat text, or file name. Testing uses fake prescriptions only, and Build 4 evidence does not rely on replays.</p>
     </section>
 
@@ -423,6 +429,16 @@
           <li><strong>Outside review:</strong> A friend tried the app. They found it easy to use and quite intuitive. They asked whether they could skip the Indian option and order locally, if that could be built in. That isn't built. It is in the PRD as a later idea.</li>
           <li><strong>PRD v4 changes:</strong> The match is checked against the pharmacy page, not the search model's description. A typo gets a spelling question, and a blocked drug is refused before any other question. Sign-in, caregivers who can order for a parent or grandparent, and a US-pharmacy option are listed as later work, not built.</li>
           <li><strong>Cost & time this week:</strong> about $0.25 of OpenRouter calls, mostly the two eval runs, estimated from the cost of each search · 5 hours.</li>
+        </ul>
+      </div>
+
+      <div class="log-entry">
+        <h3>Build 3 · Resubmission · December 6, 2026</h3>
+        <ul>
+          <li><strong>Feedback (2.75 / 4):</strong> Set a hard monthly cap on the OpenRouter key and note it in <code>SECURITY.md</code>. Put a PostHog events screenshot from the live prototype on this page. Resubmit with the <code>building-with-ai-f26</code> links.</li>
+          <li><strong>What shipped:</strong> The OpenRouter key now has a hard limit of $10 a month. OpenRouter's key endpoint confirmed <code>limit: 10</code> and <code>limit_reset: monthly</code>, with the next reset on January 1, 2027. A PostHog events screenshot from the live site is in the showcase above. <code>SECURITY.md</code> now uses the course links, and it records the cap and a new check of the live pages.</li>
+          <li><strong>Checks:</strong> The live product page, the app page, <code>config.js</code>, and <code>chat-ui.js</code> were searched for secret key prefixes. None appeared. The Render server's <code>/health</code> returned ready. <code>node --test</code> passes.</li>
+          <li><strong>Links:</strong> repo <a href="https://github.com/building-with-ai-f26/as20593-medfinder">github.com/building-with-ai-f26/as20593-medfinder</a> · product page <a href="https://building-with-ai-f26.github.io/as20593-medfinder/">building-with-ai-f26.github.io/as20593-medfinder</a> · app <a href="https://building-with-ai-f26.github.io/as20593-medfinder/prototype/">building-with-ai-f26.github.io/as20593-medfinder/prototype</a>.</li>
         </ul>
       </div>
 
