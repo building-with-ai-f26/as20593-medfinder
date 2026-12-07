@@ -158,3 +158,17 @@ test("runtime logs name the route and status, never the medicine or the query", 
     server.close();
   }
 });
+
+test("Render uses the same reader and chat models as the code defaults", function () {
+  // google/gemini-2.5-flash was retired by OpenRouter on Dec 6, 2026 and every prescription read failed.
+  var root = path.join(__dirname, "..");
+  var blueprint = fs.readFileSync(path.join(root, "render.yaml"), "utf8");
+  function blueprintValue(name) {
+    return blueprint.match(new RegExp("key: " + name + "[\\s]+value: ([^\\s]+)"))[1];
+  }
+  var extractDefault = fs.readFileSync(path.join(root, "lib", "extractor.js"), "utf8").match(/OPENROUTER_EXTRACT_MODEL \|\| "([^"]+)"/)[1];
+  var chatDefault = fs.readFileSync(path.join(root, "server.js"), "utf8").match(/OPENROUTER_CHAT_MODEL \|\| "([^"]+)"/)[1];
+  assert.equal(blueprintValue("OPENROUTER_EXTRACT_MODEL"), extractDefault);
+  assert.equal(blueprintValue("OPENROUTER_CHAT_MODEL"), chatDefault);
+  assert.notEqual(extractDefault, "google/gemini-2.5-flash");
+});

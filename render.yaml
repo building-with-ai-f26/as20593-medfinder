@@ -23,9 +23,9 @@ services:
       - key: OPENROUTER_MODEL
         value: perplexity/sonar
       - key: OPENROUTER_EXTRACT_MODEL
-        value: google/gemini-2.5-flash
+        value: google/gemini-3.1-flash-lite
       - key: OPENROUTER_CHAT_MODEL
-        value: google/gemini-2.5-flash
+        value: google/gemini-3.1-flash-lite
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL

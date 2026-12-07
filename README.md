@@ -47,8 +47,8 @@ Set `OPENROUTER_API_KEY` in `.env` before using live supplier search or prescrip
 | --- | --- |
 | `OPENROUTER_API_KEY` | OpenRouter key for supplier search and prescription reading. Never commit it. |
 | `OPENROUTER_MODEL` | Supplier search model. Default `perplexity/sonar`. |
-| `OPENROUTER_EXTRACT_MODEL` | Prescription photo and PDF model. Default `google/gemini-2.5-flash`. It needs to accept images and PDFs. |
-| `OPENROUTER_CHAT_MODEL` | Chat intake model for `POST /chat`. Default `google/gemini-2.5-flash`. |
+| `OPENROUTER_EXTRACT_MODEL` | Prescription photo and PDF model. Default `google/gemini-3.1-flash-lite`. It needs to accept images and PDFs. |
+| `OPENROUTER_CHAT_MODEL` | Chat intake model for `POST /chat`. Default `google/gemini-3.1-flash-lite`. |
 
 ## Chat intake (`POST /chat`)
 
