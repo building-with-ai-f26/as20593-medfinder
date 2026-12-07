@@ -533,10 +533,19 @@ function createServer(options) {
     return true;
   }
   var origins = opts.allowedOrigins || allowedOrigins(process.env);
+  var log = opts.log || console.log;
   return http.createServer(function (request, response) {
   var url = new URL(request.url, "http://127.0.0.1:" + PORT);
   var origin = String(request.headers.origin || "").replace(/\/$/, "");
   var apiPath = API_PATHS.indexOf(url.pathname) !== -1;
+  // One runtime log line per API call: method, route, status, and time. Never the body, the
+  // query string, or the visitor's address, because a body can hold a medicine or a prescription.
+  if (apiPath && request.method !== "OPTIONS") {
+    var started = Date.now();
+    response.on("finish", function () {
+      log("[request] " + request.method + " " + url.pathname + " " + response.statusCode + " " + (Date.now() - started) + "ms");
+    });
+  }
   if (apiPath && origin && origins.indexOf(origin) !== -1) {
     response.setHeader("Access-Control-Allow-Origin", origin);
     response.setHeader("Vary", "Origin");

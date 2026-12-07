@@ -133,3 +133,28 @@ test("the health check says whether the OpenRouter key is set, without showing i
     await new Promise(function (resolve) { server.close(resolve); });
   }
 });
+
+test("runtime logs name the route and status, never the medicine or the query", async function () {
+  var lines = [];
+  var server = serverLib.createServer({
+    log: function (line) { lines.push(line); },
+    chat: { turn: function () { return Promise.resolve({ ok: true, status: "ok", reply: "What strength is it?", draft: {}, next: "strength" }); } }
+  });
+  var port = await listen(server);
+  try {
+    var body = JSON.stringify({ messages: [{ role: "user", content: "Lipitor 20 mg for my grandma" }] });
+    var chat = await call(port, "POST", "/chat?drug=Lipitor", { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.9" }, body);
+    assert.equal(chat.status, 200);
+    await call(port, "GET", "/health");
+    await call(port, "GET", "/prototype/index.html");
+    await new Promise(function (resolve) { setImmediate(resolve); });
+    assert.equal(lines.length, 2, "only API calls are logged, not static files: " + JSON.stringify(lines));
+    assert.match(lines[0], /^\[request\] POST \/chat 200 \d+ms$/);
+    assert.match(lines[1], /^\[request\] GET \/health 200 \d+ms$/);
+    lines.forEach(function (line) {
+      assert.doesNotMatch(line, /lipitor|20 mg|grandma|drug=|203\.0\.113/i);
+    });
+  } finally {
+    server.close();
+  }
+});
