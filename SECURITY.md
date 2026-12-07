@@ -54,7 +54,7 @@ Checked on November 22, 2026, from this branch, before any Render or Supabase ac
 - The GitHub Pages copy sends its requests to the Render service. The key stays on that server, and `GET /health` reports only whether it is set.
 - The server answers browser requests (CORS) only from `https://building-with-ai-f26.github.io` and `ALLOWED_ORIGINS`. A request from another origin gets 403 on preflight and no `Access-Control-Allow-Origin` header. Static files get no cross-origin header. CORS does not stop scripts that are not browsers, so the per-visitor limits and the OpenRouter spending cap remain the guards on cost.
 - A public page ignores `?api=`, so a shared link cannot redirect a prescription upload to another server. Only a page on this computer accepts it, and only for an address on this computer.
-- Open: the per-visitor limit keys on the first `X-Forwarded-For` address. Behind Render's proxy, a client that sends its own header may be able to change that key. The OpenRouter monthly cap of $10 (set December 6, 2026) limits what such a client can spend.
+- Open: the per-visitor limit keys on the first `X-Forwarded-For` address. Behind Render's proxy, a client that sends its own header may be able to change that key. The $10 monthly cap on the production OpenRouter key (set December 6, 2026) limits what such a client can spend.
 
 ## Analytics without prescription details (added November 28, 2026)
 
@@ -69,7 +69,7 @@ Checked on November 22, 2026, from this branch, before any Render or Supabase ac
 - The repository is `https://github.com/building-with-ai-f26/as20593-medfinder`. The product page is `https://building-with-ai-f26.github.io/as20593-medfinder/`, and the app is `https://building-with-ai-f26.github.io/as20593-medfinder/prototype/`.
 - The live product page, the app page, `prototype/config.js`, and `prototype/chat-ui.js` were downloaded and searched for `sb_secret_`, `service_role`, `sk-or-`, `sk-ant-`, `sk-proj_`, and `sk_live_`. None appeared.
 - The Render service at `https://as20593-medfinder.onrender.com/health` returned `ready: true` and the deployed commit. It reports whether the key is set, not the key itself.
-- **OpenRouter spending cap:** the OpenRouter key has a hard limit of $10 a month. OpenRouter refuses calls past that amount, and the limit resets on the first of each month. Confirmed on December 6, 2026 from OpenRouter's key endpoint (`GET /api/v1/key`), which returned `limit: 10` and `limit_reset: monthly`, with the next reset on January 1, 2027. Spend through December 6 is $0.38 in total. At about $0.007 per user run, the cap allows roughly 1,400 runs a month.
+- **OpenRouter spending cap:** every OpenRouter key on the account has a hard limit of $10 a month. That includes the production key in Render and the development key in the local `.env`. OpenRouter refuses calls past that amount, and the limit resets on the first of each month. The limits were set in the OpenRouter dashboard on December 6, 2026. For the development key, OpenRouter's key endpoint (`GET /api/v1/key`) returned `limit: 10` and `limit_reset: monthly`, with the next reset on January 1, 2027. The production key's value lives only in Render and was not read here. Its limit was checked in the dashboard. At about $0.007 per user run, the cap allows roughly 1,400 runs a month on each key.
 
 ## Still open
 
