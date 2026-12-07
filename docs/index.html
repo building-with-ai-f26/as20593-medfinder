@@ -463,6 +463,14 @@
           <li><strong>PRD v5:</strong> Caregivers are designed in section 6 and not built. Sign-in and a database come first.</li>
           <li><strong>Cost & time this week:</strong> $0.00 hosting. OpenRouter use this week is a few cents, under the $10 monthly cap · [hours pending]</li>
         </ul>
+        <p>
+          <img src="render-deploy-log.png" alt="Render deploy page for commit fea35a9: Deploy succeeded, Live, duration 21.8 seconds, manually deployed from the Dashboard. The log below shows request lines such as GET /health 200 0ms." style="width: 100%; border: 1px solid var(--border); border-radius: 8px;" />
+        </p>
+        <p class="meta">Render deploy log, December 6: commit <code>fea35a9</code> built and went live in 21.8 seconds. The lines below it are <code>/health</code> checks from the rollback drill's 2-second watcher.</p>
+        <p>
+          <img src="render-runtime-log.png" alt="Render runtime logs filtered to POST: POST /extract 200 506ms, POST /listings 200 6682ms, POST /extract 200 253ms. No medicine or request body appears." style="width: 100%; border: 1px solid var(--border); border-radius: 8px;" />
+        </p>
+        <p class="meta">Render runtime logs, December 6, after one run of the live app. Each line has the route, status, and time only. The supplier search (<code>/listings</code>) took 6.7 seconds. No medicine, dose, or request body is logged.</p>
       </div>
     </section>
   </div>
