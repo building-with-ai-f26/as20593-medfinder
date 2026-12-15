@@ -3,37 +3,32 @@
 **To:** Professor Grewell · **From:** Anirudh Nagaraj · **Date:** December 15, 2026
 **Product:** [Product page](https://building-with-ai-f26.github.io/as20593-medfinder/) · [Live app](https://building-with-ai-f26.github.io/as20593-medfinder/prototype/)
 
-## My call: Continue, with a narrower next step
+## My call: Pause
 
-MedFinder works. A patient types a medicine or uploads a prescription. The app finds an Indian equivalent that matches on ingredient, salt, strength, form, and release, and shows the 90-day landed cost next to the US price. On a live Lipitor 20 mg search, Atorva 20 was ₹923.58 (about $11) for 90 days, read from the pharmacy's own page. Each run costs under a cent. What stops it from being a real product is not AI. People can't legally and reliably get the medicine, and I have only one outside user. For the next 3 months I want to keep the price check, keep ordering out, and find out whether people act on the result.
+MedFinder works as a prototype. A patient types a medicine or uploads a prescription. The app finds an Indian equivalent that matches on ingredient, salt, strength, form, and release, and shows the 90-day landed cost from the pharmacy's own page. On a live Lipitor 20 mg search, Atorva 20 was ₹923.58 (about $11) for 90 days. Each search costs about $0.007, and the whole course cost about $0.30 in model calls and 13 logged hours. I'm pausing it anyway. The problems that stop it from being a real product aren't AI problems, and I don't see a version of it that is worth building right now.
 
-## What I realistically need
+## Why I'm pausing
 
-**Not more intelligence.** The model does three narrow jobs: it reads the prescription, runs the chat intake, and finds candidate pharmacy pages. Code makes every decision. RxNorm names the drug, `match.js` decides the match, and the price, stock, strength, and release are read from the pharmacy's own page. A smarter model would not fix my failures. The Build 4 eval failures came from a stale deploy, trusting the model's label instead of the page, and taking RxNorm's first entry. All three were fixed in code. What I need is a dependable source of listings, such as a pharmacy feed or API, in place of a web search. That would also cut most of the variable cost.
+**AI is not the limit.** The models read prescriptions, run the chat, and find pharmacy pages, and code makes every match decision. The eval failures were fixed in code. A better model would not change this call.
 
-**Fixed costs (3 months):**
+**It's a highly regulated industry with a high chance of a lawsuit.** Prescription drugs are among the most tightly regulated products there are. An app that points US patients to medicine from another country is exposed if a patient is harmed, a product is fake or substandard, or a shipment breaks import rules. The pharmacies it links to deliver within India, so the "landed cost" assumes a route that may not be legal. A disclaimer is not enough to carry that risk.
 
-| Item | Cost |
-|---|---|
-| Claude Pro (coding agent) | $20/mo → $60 |
-| Render hosting (free tier today, sleeps when idle; the Starter plan stops the ~1-minute cold start) | $0, or about $7/mo → $21 |
-| Domain (optional) | about $12/yr |
-| GitHub Pages, Supabase free tier, PostHog free tier, RxNorm | $0 |
-| **Total** | **$60 to about $93** |
+**The math leaves out tariffs.** The landed cost covers the pack price and shipping. It doesn't include tariffs or customs duty, and US trade policy on imported medicine keeps changing. The saving that makes the app worth using could shrink or disappear.
 
-**Variable cost per completed search: about $0.007.** The seller search (`perplexity/sonar`) is $0.0055–0.0058, or about $0.012 when it retries. Chat intake is about 4 turns at $0.0003 each (`gemini-3.1-flash-lite`). A prescription read is $0.0004–0.0008. On four fake prescriptions, flash-lite read all nine medicines and strengths correctly, so it is good enough. 100 users doing 2 searches a month comes to about $1.40–$2.80. The $10 monthly cap on every OpenRouter key covers roughly 800–1,400 searches. Total model spend for the whole course was about $0.30. I logged 13 hours.
+**It's easy to copy.** The search, the match, and the landed-cost math took 13 hours to build. Muse could potentially do the same thing, so the search on its own isn't a product.
 
-**Domain expertise:**
-- **A pharmacist.** My five-point rule checks that two products are the same on paper. It doesn't know whether an Indian brand is a safe swap. Narrow-therapeutic-index drugs like levothyroxine (Synthroid) may need a doctor's sign-off on any brand change. I need a pharmacist to review the rule and the blocked list, and to say which drugs the app should refuse.
-- **An FDA import / health-law expert.** The pharmacies I link to deliver within India. The FDA's personal-importation policy is narrow, and most of these drugs are sold in the US. I need to know what the app may legally show, link to, or suggest. This decides whether "landed cost" can become an order.
+**The parts that would make it special don't fit the mission:**
+- **Shared seller ratings.** Built on a branch, not merged. Useful, but only once there are many real buyers, and there can't be until the legal question is settled.
+- **Caregiver management**, so adult children can manage a parent's or grandparent's medicines. Designed in PRD v5. It means accounts and shared health data, which adds risk to a product that is already exposed.
+- **Trusted doctors, local or global, prescribing what the app suggests.** This is the one that would make it legitimate, and it's the one I won't build. Doctors who prescribe whatever the app recommends recreate the medical-sales incentive MedFinder was meant to get around. It is in no one's best interest to pursue that.
 
-**Stakeholder meetings:** I'd like introductions to a pharmacist (for example, from NYU Langone or a pharmacy school) and a health-law faculty member who knows FDA import rules.
+## What would need to change to restart
 
-## Risks and the next 30 days
+- **Regulation and guardrails:** clear rules on when a US patient may import a prescription medicine for personal use, and on who is liable when a comparison tool links to a foreign seller.
+- **Tariffs:** a stable duty on imported medicine that can be priced into the landed cost.
+- **A prescription path with no sales incentive:** a way to get an Indian equivalent prescribed where no one gains from what is prescribed.
+- **Expertise:** a pharmacist, to judge which swaps are safe (narrow-therapeutic-index drugs like levothyroxine may not be), and a health-law expert on FDA import rules.
 
-- **The models disappear.** OpenRouter retired my prescription model without warning on December 6. I'll add a daily check that the live reader still answers.
-- **Deploys are manual.** Render's auto-deploy doesn't fire, so after every merge I deploy by hand and confirm the commit on `/health`.
-- **Weak evidence of real use.** I'll run the 10-case eval on the live app for an after score, and get 5 unassisted users on fake prescriptions. Then I'll check PostHog for whether they click through to a seller.
-- **Health data.** Accounts and caregivers (designed in PRD v5) wait until the legal answer is in. PostHog never receives medicine, dose, or chat text, and session replay stays off.
+## While it's paused
 
-If the lawyer says patients can't legally use the result, I'll pivot to the outside reviewer's ask: compare US options, such as local pharmacies and discount programs, with the same match rules.
+The code, the tests, the Build 4 eval kit, and the product page stay in the repo. Hosting costs $0 (Render free tier and GitHub Pages). Every OpenRouter key has a $10 monthly cap, and actual use is a few cents a month. Claude Pro ($20/mo) is the only fixed cost, and I use it for other work. Session replay stays off, and PostHog never receives medicine, dose, or chat text. What I'm taking from this: the hard part of a health product is permission and trust, not intelligence. The 10-case eval and the "check the page, not the model" rule will carry over to whatever I build next.
